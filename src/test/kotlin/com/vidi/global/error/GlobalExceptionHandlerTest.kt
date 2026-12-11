@@ -83,12 +83,11 @@ class GlobalExceptionHandlerTest
         }
 
         @Test
-        fun `ConstraintViolationException은 INVALID_INPUT과 필드 오류로 응답한다`() {
+        fun `서비스·엔티티 검증 실패는 서버 오류로 보고 INTERNAL_ERROR로 응답한다`() {
             mockMvc
                 .perform(get("/test/errors/constraint"))
-                .andExpectError(400, ErrorCode.INVALID_INPUT)
-                .andExpect(jsonPath("$.errors[0].field").value("keyword"))
-                .andExpect(jsonPath("$.errors[0].reason").value(KEYWORD_REASON))
+                .andExpectError(500, ErrorCode.INTERNAL_ERROR)
+                .andExpect(jsonPath("$.errors").isEmpty)
         }
 
         @Test

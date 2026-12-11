@@ -3,7 +3,6 @@ package com.vidi.global.error
 import com.vidi.global.response.ErrorResponse
 import com.vidi.global.response.ErrorResponse.FieldError
 import jakarta.servlet.http.HttpServletRequest
-import jakarta.validation.ConstraintViolationException
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -68,26 +67,6 @@ class GlobalExceptionHandler {
                         FieldError(field, error.defaultMessage ?: INVALID_VALUE_REASON)
                     }
                 }
-            }
-        return respond(ErrorCode.INVALID_INPUT, errors)
-    }
-
-    // 서비스·엔티티 검증 실패는 서버 버그일 수 있어 로그를 남긴다.
-    @ExceptionHandler(ConstraintViolationException::class)
-    fun handleConstraintViolation(
-        e: ConstraintViolationException,
-        request: HttpServletRequest,
-    ): ResponseEntity<ErrorResponse> {
-        log.warn("ConstraintViolationException: {} {}, message={}", request.method, request.requestURI, e.message)
-        val errors =
-            e.constraintViolations.map { violation ->
-                FieldError(
-                    violation.propertyPath
-                        .lastOrNull()
-                        ?.name
-                        .orEmpty(),
-                    violation.message,
-                )
             }
         return respond(ErrorCode.INVALID_INPUT, errors)
     }

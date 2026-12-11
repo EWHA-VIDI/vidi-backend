@@ -13,6 +13,7 @@
 - `errors`는 필드 단위 검증 실패를 `field`, `reason`으로 담고 해당 없으면 빈 배열로 내려준다.
 - 타입 변환 실패의 `reason`은 고정 문구로 내려주고, 클래스 단위 검증 실패는 `field`를 빈 문자열로 담는다.
 - Spring이 만든 4xx 예외는 상태에 맞는 ErrorCode로, 맞는 코드가 없으면 `INVALID_INPUT`으로 응답하고 5xx와 반환값 검증 실패는 `INTERNAL_ERROR`로 응답한다.
+- 사용자 입력 검증은 Controller에서 끝내고, 서비스·엔티티의 검증 실패(ConstraintViolationException)는 서버 오류로 보고 `INTERNAL_ERROR`로 응답한다.
 - FE는 HTTP 상태와 `code`로 분기하고 `message`는 화면 표시에만 사용한다.
 - 목록 응답은 Spring Data `Page`를 `PageResponse.from(page) { 응답 DTO 변환 }`으로 바꿔 `ApiResponse`의 `data`에 담는다.
 - `page`는 0부터 시작하고 `hasNext`로 다음 페이지 여부를 알려준다.
