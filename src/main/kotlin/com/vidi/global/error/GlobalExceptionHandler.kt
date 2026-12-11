@@ -34,7 +34,11 @@ class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException::class)
     fun handleBusiness(e: BusinessException): ResponseEntity<ErrorResponse> {
-        log.warn("BusinessException: code={}, message={}", e.errorCode.name, e.message)
+        if (e.errorCode.status.is5xxServerError) {
+            log.error("BusinessException: code={}, message={}", e.errorCode.name, e.message, e)
+        } else {
+            log.warn("BusinessException: code={}, message={}", e.errorCode.name, e.message, e)
+        }
         return respond(e.errorCode, e.errors)
     }
 
@@ -68,8 +72,13 @@ class GlobalExceptionHandler {
         return respond(ErrorCode.INVALID_INPUT, errors)
     }
 
+    // 서비스·엔티티 검증 실패는 서버 버그일 수 있어 로그를 남긴다.
     @ExceptionHandler(ConstraintViolationException::class)
-    fun handleConstraintViolation(e: ConstraintViolationException): ResponseEntity<ErrorResponse> {
+    fun handleConstraintViolation(
+        e: ConstraintViolationException,
+        request: HttpServletRequest,
+    ): ResponseEntity<ErrorResponse> {
+        log.warn("ConstraintViolationException: {} {}, message={}", request.method, request.requestURI, e.message)
         val errors =
             e.constraintViolations.map { violation ->
                 FieldError(
