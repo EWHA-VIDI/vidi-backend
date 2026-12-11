@@ -1,9 +1,11 @@
 package com.vidi.global.error
 
+import com.vidi.global.logging.TraceIdFilter
 import com.vidi.global.response.ErrorResponse
 import com.vidi.global.response.ErrorResponse.FieldError
 import jakarta.servlet.http.HttpServletRequest
 import org.slf4j.LoggerFactory
+import org.slf4j.MDC
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
@@ -137,4 +139,7 @@ private fun Errors.toFieldErrors(): List<FieldError> =
 private fun respond(
     errorCode: ErrorCode,
     errors: List<FieldError> = emptyList(),
-): ResponseEntity<ErrorResponse> = ResponseEntity.status(errorCode.status).body(ErrorResponse.of(errorCode, errors))
+): ResponseEntity<ErrorResponse> =
+    ResponseEntity
+        .status(errorCode.status)
+        .body(ErrorResponse.of(errorCode, errors, MDC.get(TraceIdFilter.TRACE_ID_KEY)))
