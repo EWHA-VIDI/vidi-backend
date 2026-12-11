@@ -1,5 +1,6 @@
 package com.vidi.global.security
 
+import com.vidi.global.logging.TraceIdFilter
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
@@ -155,6 +156,9 @@ class SecurityConfigTests
                 .andExpect(jsonPath("$.code").value(code))
                 .andExpect(jsonPath("$.message").value(message))
                 .andExpect(jsonPath("$.errors").isEmpty)
+                .andExpect { result ->
+                    jsonPath("$.traceId").value(result.response.getHeader(TraceIdFilter.TRACE_ID_HEADER)).match(result)
+                }
 
         private companion object {
             const val PROTECTED_PATH = "/api/test/security/me"
