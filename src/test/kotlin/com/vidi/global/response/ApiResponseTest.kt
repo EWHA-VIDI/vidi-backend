@@ -47,10 +47,6 @@ class ApiResponseTest {
             """{"success":false,"code":"NOT_FOUND","message":"요청한 리소스를 찾을 수 없습니다.","errors":[],"traceId":null}"""
     }
 
-    companion object {
-        private const val TRACE_ID = "3f9a1c2b7d4e8f60"
-    }
-
     @Test
     fun `목록 응답은 data에 페이지 정보를 담는다`() {
         val response = ApiResponse.ok(PageResponse.from(PageImpl(listOf("a", "b"), PageRequest.of(0, 2), 5)))
@@ -58,5 +54,9 @@ class ApiResponseTest {
         mapper.writeValueAsString(response) shouldBe
             """{"success":true,"data":{"content":["a","b"],"page":0,"size":2,""" +
             """"totalElements":5,"totalPages":3,"hasNext":true}}"""
+    }
+
+    companion object {
+        private const val TRACE_ID = "3f9a1c2b7d4e8f60"
     }
 }
