@@ -142,11 +142,12 @@ private fun clientErrorCode(status: Int): ErrorCode =
     }
 
 // 바인딩 실패 메시지에는 타입 변환 예외 같은 내부 정보가 들어 있어 고정 문구로 바꾼다.
+// 클래스 단위 오류의 objectName은 DTO 변수명이라 field를 비워 둔다.
 private fun Errors.toFieldErrors(): List<FieldError> =
     fieldErrors.map { error ->
         val reason = if (error.isBindingFailure) TYPE_MISMATCH_REASON else error.defaultMessage ?: INVALID_VALUE_REASON
         FieldError(error.field, reason)
-    } + globalErrors.map { error -> FieldError(error.objectName, error.defaultMessage ?: INVALID_VALUE_REASON) }
+    } + globalErrors.map { error -> FieldError("", error.defaultMessage ?: INVALID_VALUE_REASON) }
 
 private fun respond(
     errorCode: ErrorCode,

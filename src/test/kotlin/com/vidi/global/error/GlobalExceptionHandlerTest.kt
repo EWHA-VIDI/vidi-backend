@@ -129,7 +129,7 @@ class GlobalExceptionHandlerTest
             mockMvc
                 .perform(get("/test/errors/global"))
                 .andExpectError(400, ErrorCode.INVALID_INPUT)
-                .andExpect(jsonPath("$.errors[0].field").value("period"))
+                .andExpect(jsonPath("$.errors[0].field").value(""))
                 .andExpect(jsonPath("$.errors[0].reason").value(PERIOD_REASON))
         }
 
