@@ -79,8 +79,11 @@ class GlobalExceptionHandler {
     fun handleMissingParameter(e: MissingServletRequestParameterException): ResponseEntity<ErrorResponse> =
         respond(ErrorCode.INVALID_INPUT, listOf(FieldError(e.parameterName, MISSING_VALUE_REASON)))
 
-    @ExceptionHandler(HttpMessageNotReadableException::class, HttpMediaTypeNotSupportedException::class)
+    @ExceptionHandler(HttpMessageNotReadableException::class)
     fun handleUnreadableBody(): ResponseEntity<ErrorResponse> = respond(ErrorCode.INVALID_INPUT)
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException::class)
+    fun handleUnsupportedMediaType(): ResponseEntity<ErrorResponse> = respond(ErrorCode.UNSUPPORTED_MEDIA_TYPE)
 
     @ExceptionHandler(NoResourceFoundException::class, NoHandlerFoundException::class)
     fun handleNotFound(): ResponseEntity<ErrorResponse> = respond(ErrorCode.NOT_FOUND)
@@ -117,6 +120,9 @@ private fun clientErrorCode(status: Int): ErrorCode =
         HttpStatus.FORBIDDEN.value() -> ErrorCode.FORBIDDEN
         HttpStatus.NOT_FOUND.value() -> ErrorCode.NOT_FOUND
         HttpStatus.METHOD_NOT_ALLOWED.value() -> ErrorCode.METHOD_NOT_ALLOWED
+        HttpStatus.CONFLICT.value() -> ErrorCode.CONFLICT
+        HttpStatus.PAYLOAD_TOO_LARGE.value() -> ErrorCode.PAYLOAD_TOO_LARGE
+        HttpStatus.UNSUPPORTED_MEDIA_TYPE.value() -> ErrorCode.UNSUPPORTED_MEDIA_TYPE
         else -> ErrorCode.INVALID_INPUT
     }
 

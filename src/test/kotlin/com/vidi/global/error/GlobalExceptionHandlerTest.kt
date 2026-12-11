@@ -169,13 +169,13 @@ class GlobalExceptionHandlerTest
         }
 
         @Test
-        fun `지원하지 않는 Content-Type은 INVALID_INPUT으로 응답한다`() {
+        fun `지원하지 않는 Content-Type은 UNSUPPORTED_MEDIA_TYPE으로 응답한다`() {
             mockMvc
                 .perform(
                     post("/test/errors/body")
                         .contentType(MediaType.TEXT_PLAIN)
                         .content("text"),
-                ).andExpectError(400, ErrorCode.INVALID_INPUT)
+                ).andExpectError(415, ErrorCode.UNSUPPORTED_MEDIA_TYPE)
         }
 
         @Test
@@ -207,10 +207,10 @@ class GlobalExceptionHandlerTest
         }
 
         @Test
-        fun `업로드 크기 초과는 500이 아닌 INVALID_INPUT으로 응답한다`() {
+        fun `업로드 크기 초과는 PAYLOAD_TOO_LARGE로 응답한다`() {
             mockMvc
                 .perform(get("/test/errors/upload-limit"))
-                .andExpectError(400, ErrorCode.INVALID_INPUT)
+                .andExpectError(413, ErrorCode.PAYLOAD_TOO_LARGE)
         }
 
         @Test
@@ -222,9 +222,17 @@ class GlobalExceptionHandlerTest
         }
 
         @Test
-        fun `대응하는 ErrorCode가 없는 4xx는 INVALID_INPUT으로 응답한다`() {
+        fun `ResponseStatusException 409는 CONFLICT로 응답한다`() {
             mockMvc
                 .perform(get("/test/errors/status").param("code", "409"))
+                .andExpectError(409, ErrorCode.CONFLICT)
+                .andExpect(content().string(not(containsString("secret"))))
+        }
+
+        @Test
+        fun `대응하는 ErrorCode가 없는 4xx는 INVALID_INPUT으로 응답한다`() {
+            mockMvc
+                .perform(get("/test/errors/status").param("code", "429"))
                 .andExpectError(400, ErrorCode.INVALID_INPUT)
                 .andExpect(content().string(not(containsString("secret"))))
         }
