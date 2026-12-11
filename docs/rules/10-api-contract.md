@@ -57,7 +57,8 @@
   "success": false,
   "code": "EXPIRED_TOKEN",
   "message": "로그인이 만료되었습니다. 다시 로그인해 주세요.",
-  "errors": []
+  "errors": [],
+  "traceId": "3f9a1c2b7d4e8f60"
 }
 ```
 
