@@ -4,21 +4,16 @@ import com.vidi.domain.member.entity.Member
 import com.vidi.domain.member.entity.MemberRole
 import com.vidi.domain.member.entity.MemberStatus
 import com.vidi.support.MutableClock
+import com.vidi.support.RepositoryTest
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.boot.test.context.TestConfiguration
-import org.springframework.context.annotation.Bean
-import org.springframework.context.annotation.Primary
 import org.springframework.data.repository.findByIdOrNull
-import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 
-@SpringBootTest
-@Transactional
+@RepositoryTest
 class MemberRepositoryTest
     @Autowired
     constructor(
@@ -26,13 +21,6 @@ class MemberRepositoryTest
         private val entityManager: EntityManager,
         private val clock: MutableClock,
     ) {
-        @TestConfiguration(proxyBeanMethods = false)
-        class ClockTestConfig {
-            @Bean
-            @Primary
-            fun mutableClock(): MutableClock = MutableClock(CREATED)
-        }
-
         @Test
         fun `저장하면 기본 권한과 상태로 생성 시각과 수정 시각이 기록된다`() {
             clock.now = CREATED
