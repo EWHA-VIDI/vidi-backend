@@ -15,6 +15,8 @@ import java.time.Instant
 
 /**
  * 회원. 관리자와 조사관을 role로 구분한다.
+ *
+ * 가입하면 PENDING 상태로 시작하고, 상태와 최근 접속 시각은 메서드로만 바꾼다.
  */
 @Entity
 @Table(name = "member")
@@ -25,8 +27,6 @@ class Member(
     email: String,
     organization: String?,
     role: MemberRole = MemberRole.INVESTIGATOR,
-    status: MemberStatus = MemberStatus.PENDING,
-    lastLoginAt: Instant? = null,
 ) : BaseTimeEntity() {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -63,12 +63,12 @@ class Member(
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "status", nullable = false, length = 20)
-    var status: MemberStatus = status
+    var status: MemberStatus = MemberStatus.PENDING
         protected set
 
     @JdbcTypeCode(SqlTypes.TIMESTAMP)
     @Column(name = "last_login_at")
-    var lastLoginAt: Instant? = lastLoginAt
+    var lastLoginAt: Instant? = null
         protected set
 
     /** 로그인에 성공한 시각을 기록한다. */

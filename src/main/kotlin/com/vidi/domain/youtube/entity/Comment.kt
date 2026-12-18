@@ -13,7 +13,10 @@ import java.time.Instant
 
 /**
  * 수집한 유튜브 댓글. ID는 가명 댓글 ID이고, 답글이면 parentCommentId에 최상위 댓글 ID를 둔다.
+ *
+ * 수집 데이터의 컬럼을 그대로 받는 생성자라 LongParameterList를 이 클래스에서만 끈다.
  */
+@Suppress("LongParameterList")
 @Entity
 @Table(name = "comment")
 class Comment(
