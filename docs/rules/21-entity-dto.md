@@ -15,6 +15,8 @@
 - `@Column`의 `name`, `nullable`, `length`, `precision`, `scale`은 마이그레이션 SQL과 같게 적는다.
 - 응답 DTO는 `data class XxxResponse`로 만들고 Entity에서 바꾸는 함수는 `companion object`의 `from` 또는 Entity 확장 함수 `toResponse()`로 둔다.
 - 요청 DTO는 `data class XxxRequest`로 만들고 검증 어노테이션은 `@field:`로 붙인다.
+- 생성 시점에 정해진 초기값이 있는 상태(가입 직후 PENDING 등)는 생성자로 받지 않고 프로퍼티 초기값으로 둔다.
+- 생성자 파라미터가 7개 이상이면 Detekt LongParameterList에 걸린다. 수집 데이터처럼 컬럼을 그대로 받아야 하는 Entity만 클래스에 `@Suppress("LongParameterList")`를 붙이고 KDoc에 이유를 적는다.
 - 의존성은 생성자 주입으로 받는다.
 - 단건 조회는 `findByIdOrNull(id) ?: throw BusinessException(ErrorCode.NOT_FOUND)`로 없을 때를 처리한다.
 
@@ -39,8 +41,6 @@ class Member(
     email: String,
     organization: String?,
     role: MemberRole = MemberRole.INVESTIGATOR,
-    status: MemberStatus = MemberStatus.PENDING,
-    lastLoginAt: Instant? = null,
 ) : BaseTimeEntity() {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -51,7 +51,7 @@ class Member(
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "status", nullable = false, length = 20)
-    var status: MemberStatus = status
+    var status: MemberStatus = MemberStatus.PENDING
         protected set
 
     // ...
