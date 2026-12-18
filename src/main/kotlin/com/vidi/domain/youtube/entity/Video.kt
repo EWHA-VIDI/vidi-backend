@@ -10,7 +10,10 @@ import java.time.Instant
 
 /**
  * 수집한 유튜브 영상.
+ *
+ * 수집 데이터의 컬럼을 그대로 받는 생성자라 LongParameterList를 이 클래스에서만 끈다.
  */
+@Suppress("LongParameterList")
 @Entity
 @Table(name = "video")
 class Video(
