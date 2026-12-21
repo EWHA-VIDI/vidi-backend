@@ -14,6 +14,7 @@
 - 타입 변환 실패의 `reason`은 고정 문구로 내려주고, 클래스 단위 검증 실패는 `field`를 빈 문자열로 담는다.
 - Spring이 만든 4xx 예외는 상태에 맞는 ErrorCode로, 맞는 코드가 없으면 `INVALID_INPUT`으로 응답하고 5xx와 반환값 검증 실패는 `INTERNAL_ERROR`로 응답한다.
 - 사용자 입력 검증은 Controller에서 끝내고, 서비스·엔티티의 검증 실패(ConstraintViolationException)는 서버 오류로 보고 `INTERNAL_ERROR`로 응답한다.
+- `traceId`는 요청 추적 ID로 로그에서 같은 요청을 찾을 때 사용하며, FE는 분기에 쓰지 않고 문의·디버깅 용도로만 사용한다.
 - FE는 HTTP 상태와 `code`로 분기하고 `message`는 화면 표시에만 사용한다.
 - 목록 응답은 Spring Data `Page`를 `PageResponse.from(page) { 응답 DTO 변환 }`으로 바꿔 `ApiResponse`의 `data`에 담는다.
 - `page`는 0부터 시작하고 `hasNext`로 다음 페이지 여부를 알려준다.
@@ -40,7 +41,8 @@
   "success": false,
   "code": "NOT_FOUND",
   "message": "요청한 리소스를 찾을 수 없습니다.",
-  "errors": []
+  "errors": [],
+  "traceId": "3f9a1c2b7d4e8f60"
 }
 ```
 
@@ -56,7 +58,8 @@
       "field": "videoUrl",
       "reason": "유튜브 영상 URL 형식이 아닙니다."
     }
-  ]
+  ],
+  "traceId": "3f9a1c2b7d4e8f60"
 }
 ```
 
