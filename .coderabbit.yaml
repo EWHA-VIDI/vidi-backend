@@ -14,9 +14,9 @@ reviews:
     enabled: true
     drafts: false
     base_branches:
-      - develop
-      - main
-      - "release/.*"
+      - "^develop$"
+      - "^main$"
+      - "^release/.*$"
   path_filters:
     - "!build/**"
     - "!**/build/**"
@@ -46,4 +46,7 @@ knowledge_base:
     filePatterns:
       - "AGENTS.md"
       - "docs/git-convention.md"
-      - "docs/rules/**/*.md"
+      - files: "docs/rules/1*.md, docs/rules/2*.md"
+        applyTo: "src/**/*.kt, src/main/resources/db/migration/**, docs/rules/**"
+      - files: "docs/rules/01-setup-lint.md"
+        applyTo: "src/**/*.{kt,yml}, *.gradle.kts, .editorconfig, .env.example, compose.yml, docs/rules/**"
