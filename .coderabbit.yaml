@@ -49,4 +49,4 @@ knowledge_base:
       - files: "docs/rules/1*.md, docs/rules/2*.md"
         applyTo: "src/**/*.kt, src/main/resources/db/migration/**, docs/rules/**"
       - files: "docs/rules/01-setup-lint.md"
-        applyTo: "src/**/*.{kt,yml}, *.gradle.kts, .editorconfig, .env.example, compose.yml, docs/rules/**"
+        applyTo: "src/**/*.{kt,yml}, *.gradle.kts, .editorconfig, .env.example, compose.yml, Dockerfile, .github/workflows/*.yml, docs/rules/**"
