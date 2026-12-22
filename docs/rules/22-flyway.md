@@ -10,7 +10,7 @@
 - 테이블과 컬럼 이름은 영문 snake_case로 쓰고, ERD의 한글 논리명은 `COMMENT`로 남기지 않아도 된다.
 - PK 컬럼은 `<테이블>_id`로 짓고 자동 증가 ID는 `BIGINT AUTO_INCREMENT`를 쓴다. 테이블 이름이 길면 ERD에서 정한 짧은 이름을 쓴다. 예: `candidate_review` → `review_id`
 - 다른 테이블의 FK 컬럼도 PK와 같은 이름을 쓴다. 조인할 때 어느 테이블의 ID인지 컬럼 이름만 보고 알 수 있게 하기 위해서다. Entity에서는 `id` 프로퍼티에 `@Column(name = "<테이블>_id")`로 연결한다 ([21-entity-dto](21-entity-dto.md)).
-- FK 제약은 `fk_<테이블>_<참조 대상>`, 유니크 제약은 `uk_<테이블>_<컬럼>`, 인덱스는 `idx_<테이블>_<컬럼>`으로 이름 짓는다.
+- FK 제약은 `fk_<테이블>_<참조 대상>`, 유니크 제약은 `uk_<테이블>_<컬럼>`, 인덱스는 `idx_<테이블>_<컬럼>`으로 이름 짓는다. 컬럼이 여러 개면 `_id`를 뺀 컬럼 이름을 순서대로 모두 잇는다. 예: `(cluster_id, comment_id)` → `uk_cluster_member_cluster_comment`
 - 시각 컬럼은 `DATETIME(6)`, 생성·수정 시각의 기본값은 `CURRENT_TIMESTAMP(6)`을 쓴다.
 - enum 값은 `VARCHAR`로 저장하고 가능한 값을 `COMMENT`에 적는다.
 - 스키마를 바꾸면 같은 PR에서 Entity도 함께 고치고 `ddl-auto=validate`로 애플리케이션이 뜨는지 확인한다.

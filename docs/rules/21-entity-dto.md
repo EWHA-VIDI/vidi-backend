@@ -13,7 +13,7 @@
 - enum 컬럼은 `@Enumerated(EnumType.STRING)`과 `@JdbcTypeCode(SqlTypes.VARCHAR)`를 함께 붙인다. MySQL에서 Hibernate가 ENUM 타입을 기대해 스키마 검증이 실패하는 것을 막는다.
 - TEXT 컬럼은 `@Column(columnDefinition = "TEXT")`로 매핑한다.
 - `@Column`의 `name`, `nullable`, `length`, `precision`, `scale`은 마이그레이션 SQL과 같게 적는다.
-- 응답 DTO는 `data class XxxResponse`로 만들고 Entity에서 바꾸는 함수는 `companion object`의 `from` 또는 Entity 확장 함수 `toResponse()`로 둔다.
+- 응답 DTO는 `data class XxxResponse`로 만들고, Entity에서 바꾸는 함수는 DTO의 `companion object`에 `from`으로 둔다. 별도 converter 패키지나 Entity 확장 함수 `toResponse()`는 쓰지 않는다.
 - 요청 DTO는 `data class XxxRequest`로 만들고 검증 어노테이션은 `@field:`로 붙인다.
 - 생성 시점에 정해진 초기값이 있는 상태(가입 직후 PENDING 등)는 생성자로 받지 않고 프로퍼티 초기값으로 둔다.
 - 생성자 파라미터가 7개 이상이면 Detekt LongParameterList에 걸린다. 수집 데이터처럼 컬럼을 그대로 받아야 하는 Entity만 클래스에 `@Suppress("LongParameterList")`를 붙이고 KDoc에 이유를 적는다.
