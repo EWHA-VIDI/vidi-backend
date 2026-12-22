@@ -19,8 +19,10 @@
 | `investigation` | candidate_investigation |
 
 - 조회 서비스는 `XxxQueryService`, 변경 서비스는 `XxxCommandService`로 나눈다. 트랜잭션 적용 방법은 [트랜잭션 및 로깅](13-transaction-logging.md)을 따른다.
-- 한 API가 두 개 이상 도메인의 서비스를 조립해야 할 때만 `XxxFacade`를 만든다. Facade는 조립할 도메인 중 주가 되는 도메인의 `service` 패키지에 둔다.
-- 다른 도메인의 데이터가 필요하면 그 도메인의 QueryService를 주입받는다.
+- 다른 도메인 서비스를 쓰는 방법은 다른 도메인에 무엇을 하느냐로 나눈다.
+  - **읽기만 할 때**: 자기 도메인 서비스가 그 도메인의 QueryService를 주입받는다. Facade를 만들지 않는다. 예: 조사 결과를 저장하면서 후보가 전달된 상태인지 `ReviewQueryService`로 확인
+  - **두 개 이상 도메인을 바꿀 때**: `XxxFacade`를 만들어 각 도메인의 CommandService를 한 트랜잭션으로 차례로 부른다. 예: 1차 검토 결과를 저장하고(`review`) 탐지 후보의 검토 상태도 바꾸는(`analysis`) 경우
+- Facade는 바꾸는 도메인 중 주가 되는 도메인의 `service` 패키지에 둔다.
 - 같은 도메인 안의 Entity끼리는 `@ManyToOne(fetch = FetchType.LAZY)`로 연관관계를 맺는다.
 - 다른 도메인의 Entity는 연관관계 대신 ID 값(`topicId`, `productId` 등)으로 참조한다.
 - 클래스 이름은 역할을 접미사로 붙인다: `Controller`, `QueryService`, `CommandService`, `Facade`, `Repository`, `Request`, `Response`.
