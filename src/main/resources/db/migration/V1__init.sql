@@ -146,7 +146,7 @@ CREATE TABLE cluster_member (
     cluster_id        BIGINT      NOT NULL,
     comment_id        VARCHAR(67) NOT NULL,
     PRIMARY KEY (cluster_member_id),
-    UNIQUE KEY uk_cluster_member (cluster_id, comment_id),
+    UNIQUE KEY uk_cluster_member_cluster_comment (cluster_id, comment_id),
     CONSTRAINT fk_cluster_member_cluster FOREIGN KEY (cluster_id) REFERENCES suspect_cluster (cluster_id),
     CONSTRAINT fk_cluster_member_comment FOREIGN KEY (comment_id) REFERENCES comment (comment_id)
 );
