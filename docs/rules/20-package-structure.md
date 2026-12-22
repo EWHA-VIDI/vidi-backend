@@ -6,7 +6,7 @@
 
 - 최상위 패키지는 `com.vidi`이고 그 아래를 `domain`과 `global`로 나눈다.
 - `domain/<도메인>` 아래에 `controller`, `service`, `repository`, `entity`, `dto`를 둔다. 아직 파일이 없는 폴더는 `.gitkeep`으로 남긴다.
-- `global`에는 여러 도메인이 함께 쓰는 설정(`config`), 공통 Entity(`entity`), 에러(`error`), 응답(`response`), 보안(`security`), 로깅(`logging`)만 둔다.
+- `global`에는 여러 도메인이 함께 쓰는 코드를 둔다. 예: 설정(`config`), 공통 Entity(`entity`), 에러(`error`), 응답(`response`)
 - 도메인은 ERD의 테이블 묶음 기준으로 나눈다.
 
 | 도메인 | 테이블 |
