@@ -5,6 +5,7 @@ import io.jsonwebtoken.Jwts
 import io.jsonwebtoken.security.Keys
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.stereotype.Component
+import java.time.Clock
 import java.util.Date
 import javax.crypto.SecretKey
 
@@ -12,6 +13,7 @@ import javax.crypto.SecretKey
 @EnableConfigurationProperties(JwtProperties::class)
 class JwtProvider(
     private val properties: JwtProperties,
+    private val clock: Clock,
 ) {
     private val key: SecretKey =
         properties.secret.toByteArray(Charsets.UTF_8).let { bytes ->
@@ -20,12 +22,12 @@ class JwtProvider(
         }
 
     fun createAccessToken(subject: String): String {
-        val now = Date()
+        val now = clock.instant()
         return Jwts
             .builder()
             .subject(subject)
-            .issuedAt(now)
-            .expiration(Date(now.time + properties.accessTokenExpiration.toMillis()))
+            .issuedAt(Date.from(now))
+            .expiration(Date.from(now.plus(properties.accessTokenExpiration)))
             .signWith(key)
             .compact()
     }
@@ -35,6 +37,7 @@ class JwtProvider(
             Jwts
                 .parser()
                 .verifyWith(key)
+                .clock { Date.from(clock.instant()) }
                 .build()
                 .parseSignedClaims(token)
                 .payload
