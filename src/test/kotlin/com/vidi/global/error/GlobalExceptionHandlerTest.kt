@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.Import
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockMultipartFile
@@ -25,6 +26,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.validation.BeanPropertyBindingResult
@@ -169,13 +171,14 @@ class GlobalExceptionHandlerTest
         }
 
         @Test
-        fun `지원하지 않는 Content-Type은 UNSUPPORTED_MEDIA_TYPE으로 응답한다`() {
+        fun `지원하지 않는 Content-Type은 UNSUPPORTED_MEDIA_TYPE과 지원하는 형식으로 응답한다`() {
             mockMvc
                 .perform(
                     post("/test/errors/body")
                         .contentType(MediaType.TEXT_PLAIN)
                         .content("text"),
                 ).andExpectError(415, ErrorCode.UNSUPPORTED_MEDIA_TYPE)
+                .andExpect(header().string(HttpHeaders.ACCEPT, containsString(MediaType.APPLICATION_JSON_VALUE)))
         }
 
         @Test
@@ -186,10 +189,11 @@ class GlobalExceptionHandlerTest
         }
 
         @Test
-        fun `지원하지 않는 메서드는 METHOD_NOT_ALLOWED로 응답한다`() {
+        fun `지원하지 않는 메서드는 METHOD_NOT_ALLOWED와 허용하는 메서드로 응답한다`() {
             mockMvc
                 .perform(post("/test/errors/param"))
                 .andExpectError(405, ErrorCode.METHOD_NOT_ALLOWED)
+                .andExpect(header().string(HttpHeaders.ALLOW, "GET"))
         }
 
         @Test
