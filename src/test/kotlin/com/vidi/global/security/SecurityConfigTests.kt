@@ -73,6 +73,19 @@ class SecurityConfigTests
         }
 
         @Test
+        fun `같은 세션의 보호 요청은 세션 ID를 교체하지 않는다`() {
+            val (session, token) = login()
+            session.setNew(false)
+            val originalId = session.id
+            repeat(2) {
+                mockMvc
+                    .perform(get(PROTECTED_PATH).session(session).header(HttpHeaders.AUTHORIZATION, "Bearer $token"))
+                    .andExpect(status().isOk)
+                session.id shouldBe originalId
+            }
+        }
+
+        @Test
         fun `정지 즉시 기존 토큰으로 보호 API를 사용할 수 없다`() {
             val (session, token) = login()
             setStatus("SUSPENDED")

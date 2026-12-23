@@ -29,8 +29,12 @@ class SecurityConfig {
             .formLogin { it.disable() }
             .httpBasic { it.disable() }
             .logout { it.disable() }
-            .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
-            .authorizeHttpRequests {
+            // 로그인은 기존 세션을 폐기하고 갱신은 ID를 교체한다. 일반 Bearer 요청에서는 ID를 유지한다.
+            .sessionManagement {
+                it
+                    .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                    .sessionFixation { fixation -> fixation.none() }
+            }.authorizeHttpRequests {
                 it
                     .requestMatchers("/api/auth/**", "/actuator/health", "/actuator/health/**", "/error")
                     .permitAll()
