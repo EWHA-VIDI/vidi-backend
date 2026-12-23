@@ -1,9 +1,11 @@
 package com.vidi.global.error
 
+import com.vidi.global.logging.TraceIdFilter
 import com.vidi.global.response.ErrorResponse
 import com.vidi.global.response.ErrorResponse.FieldError
 import jakarta.servlet.http.HttpServletRequest
 import org.slf4j.LoggerFactory
+import org.slf4j.MDC
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -145,4 +147,4 @@ private fun respond(
     ResponseEntity
         .status(errorCode.status)
         .headers(headers)
-        .body(ErrorResponse.of(errorCode, errors))
+        .body(ErrorResponse.of(errorCode, errors, MDC.get(TraceIdFilter.TRACE_ID_KEY)))

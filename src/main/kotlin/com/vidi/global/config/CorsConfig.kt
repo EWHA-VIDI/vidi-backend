@@ -1,5 +1,6 @@
 package com.vidi.global.config
 
+import com.vidi.global.logging.TraceIdFilter
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -18,7 +19,14 @@ class CorsConfig {
             CorsConfiguration().apply {
                 allowedOrigins = properties.allowedOrigins
                 allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-                allowedHeaders = listOf(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE, HttpHeaders.ACCEPT)
+                allowedHeaders =
+                    listOf(
+                        HttpHeaders.AUTHORIZATION,
+                        HttpHeaders.CONTENT_TYPE,
+                        HttpHeaders.ACCEPT,
+                        TraceIdFilter.TRACE_ID_HEADER,
+                    )
+                exposedHeaders = listOf(TraceIdFilter.TRACE_ID_HEADER)
                 allowCredentials = true
                 setMaxAge(Duration.ofHours(1))
             }
