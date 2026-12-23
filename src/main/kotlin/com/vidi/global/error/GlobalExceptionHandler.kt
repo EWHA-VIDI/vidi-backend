@@ -6,6 +6,7 @@ import com.vidi.global.response.ErrorResponse.FieldError
 import jakarta.servlet.http.HttpServletRequest
 import org.slf4j.LoggerFactory
 import org.slf4j.MDC
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
@@ -85,13 +86,15 @@ class GlobalExceptionHandler {
     fun handleUnreadableBody(): ResponseEntity<ErrorResponse> = respond(ErrorCode.INVALID_INPUT)
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException::class)
-    fun handleUnsupportedMediaType(): ResponseEntity<ErrorResponse> = respond(ErrorCode.UNSUPPORTED_MEDIA_TYPE)
+    fun handleUnsupportedMediaType(e: HttpMediaTypeNotSupportedException): ResponseEntity<ErrorResponse> =
+        respond(ErrorCode.UNSUPPORTED_MEDIA_TYPE, headers = e.headers)
 
     @ExceptionHandler(NoResourceFoundException::class, NoHandlerFoundException::class)
     fun handleNotFound(): ResponseEntity<ErrorResponse> = respond(ErrorCode.NOT_FOUND)
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException::class)
-    fun handleMethodNotSupported(): ResponseEntity<ErrorResponse> = respond(ErrorCode.METHOD_NOT_ALLOWED)
+    fun handleMethodNotSupported(e: HttpRequestMethodNotSupportedException): ResponseEntity<ErrorResponse> =
+        respond(ErrorCode.METHOD_NOT_ALLOWED, headers = e.headers)
 
     @ExceptionHandler(Exception::class)
     fun handleUnexpected(
@@ -139,7 +142,9 @@ private fun Errors.toFieldErrors(): List<FieldError> =
 private fun respond(
     errorCode: ErrorCode,
     errors: List<FieldError> = emptyList(),
+    headers: HttpHeaders = HttpHeaders.EMPTY,
 ): ResponseEntity<ErrorResponse> =
     ResponseEntity
         .status(errorCode.status)
+        .headers(headers)
         .body(ErrorResponse.of(errorCode, errors, MDC.get(TraceIdFilter.TRACE_ID_KEY)))
