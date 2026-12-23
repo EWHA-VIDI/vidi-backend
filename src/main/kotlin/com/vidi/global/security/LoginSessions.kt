@@ -1,0 +1,90 @@
+package com.vidi.global.security
+
+import com.vidi.domain.auth.dto.AuthSession
+import com.vidi.domain.member.service.MemberAccess
+import com.vidi.domain.member.service.MemberQueryService
+import com.vidi.global.error.BusinessException
+import com.vidi.global.error.ErrorCode
+import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.http.HttpHeaders
+import org.springframework.http.ResponseCookie
+import org.springframework.stereotype.Component
+import java.util.UUID
+
+@Component
+class LoginSessions(
+    private val members: MemberQueryService,
+    private val jwt: JwtProvider,
+    @Value("\${server.servlet.session.cookie.secure}") private val secure: Boolean,
+) {
+    private class Login(
+        val memberId: Long,
+        val subject: String,
+        val csrf: String,
+    )
+
+    fun start(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        member: MemberAccess,
+    ): AuthSession {
+        request.getSession(false)?.invalidate()
+        // JWT에는 세션 쿠키 값과 독립적인 식별자만 넣는다.
+        val login = Login(member.id, UUID.randomUUID().toString(), UUID.randomUUID().toString())
+        request.session.setAttribute(KEY, login)
+        cookie(response, "XSRF-TOKEN", login.csrf)
+        return AuthSession(jwt.createAccessToken(login.subject), member.role)
+    }
+
+    fun current(
+        request: HttpServletRequest,
+        subject: String,
+    ): MemberAccess? = login(request)?.takeIf { it.subject == subject }?.let { members.access(it.memberId) }
+
+    fun refresh(request: HttpServletRequest): AuthSession {
+        val login = verified(request) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
+        val member = members.access(login.memberId) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
+        request.changeSessionId()
+        return AuthSession(jwt.createAccessToken(login.subject), member.role)
+    }
+
+    fun logout(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+    ) {
+        if (verified(request) == null) return
+        request.getSession(false)?.invalidate()
+        cookie(response, "VIDI_SESSION", "")
+        cookie(response, "XSRF-TOKEN", "")
+    }
+
+    private fun login(request: HttpServletRequest) = request.getSession(false)?.getAttribute(KEY) as? Login
+
+    private fun verified(request: HttpServletRequest): Login? {
+        val login = login(request) ?: return null
+        if (login.csrf != request.getHeader("X-XSRF-TOKEN")) throw BusinessException(ErrorCode.FORBIDDEN)
+        return login
+    }
+
+    private fun cookie(
+        response: HttpServletResponse,
+        name: String,
+        value: String,
+    ) {
+        val cookie =
+            ResponseCookie
+                .from(name, value)
+                .path("/")
+                .secure(secure)
+                .sameSite("Strict")
+                .httpOnly(name == "VIDI_SESSION")
+        if (value.isEmpty()) cookie.maxAge(0)
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.build().toString())
+    }
+
+    private companion object {
+        const val KEY = "vidi.login"
+    }
+}

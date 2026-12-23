@@ -2,6 +2,7 @@ package com.vidi.global.security
 
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpMethod
 import org.springframework.security.config.Customizer
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
@@ -18,6 +19,7 @@ class SecurityConfig {
     fun securityFilterChain(
         http: HttpSecurity,
         jwtProvider: JwtProvider,
+        sessions: LoginSessions,
         authenticationEntryPoint: JsonAuthenticationEntryPoint,
         accessDeniedHandler: JsonAccessDeniedHandler,
     ): SecurityFilterChain =
@@ -32,14 +34,24 @@ class SecurityConfig {
                 it
                     .requestMatchers("/api/auth/**", "/actuator/health", "/actuator/health/**", "/error")
                     .permitAll()
-                    .anyRequest()
+                    .requestMatchers(HttpMethod.GET, "/api/me/status")
                     .authenticated()
+                    .requestMatchers(HttpMethod.POST, "/api/me/applications")
+                    .hasAuthority("REJECTED")
+                    .requestMatchers("/api/admin/**")
+                    .hasRole("ADMIN")
+                    .requestMatchers("/api/investigator/**")
+                    .hasRole("INVESTIGATOR")
+                    .anyRequest()
+                    .hasAuthority("ACTIVE")
             }.exceptionHandling {
                 it
                     .authenticationEntryPoint(authenticationEntryPoint)
                     .accessDeniedHandler(accessDeniedHandler)
-            }.addFilterBefore(JwtAuthenticationFilter(jwtProvider), UsernamePasswordAuthenticationFilter::class.java)
-            .build()
+            }.addFilterBefore(
+                JwtAuthenticationFilter(jwtProvider, sessions),
+                UsernamePasswordAuthenticationFilter::class.java,
+            ).build()
 
     @Bean
     fun passwordEncoder(): PasswordEncoder = PasswordEncoderFactories.createDelegatingPasswordEncoder()

@@ -6,12 +6,14 @@ import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.HttpHeaders
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource
 import org.springframework.web.filter.OncePerRequestFilter
 
 class JwtAuthenticationFilter(
     private val jwtProvider: JwtProvider,
+    private val sessions: LoginSessions,
 ) : OncePerRequestFilter() {
     override fun doFilterInternal(
         request: HttpServletRequest,
@@ -33,7 +35,14 @@ class JwtAuthenticationFilter(
         request: HttpServletRequest,
         subject: String,
     ) {
-        val authentication = UsernamePasswordAuthenticationToken.authenticated(subject, null, emptyList())
+        val member = sessions.current(request, subject) ?: return
+        val authorities =
+            when (member.status) {
+                "ACTIVE" -> listOf(SimpleGrantedAuthority("ACTIVE"), SimpleGrantedAuthority("ROLE_${member.role}"))
+                "REJECTED" -> listOf(SimpleGrantedAuthority("REJECTED"))
+                else -> emptyList()
+            }
+        val authentication = UsernamePasswordAuthenticationToken.authenticated(member.id.toString(), null, authorities)
         authentication.details = WebAuthenticationDetailsSource().buildDetails(request)
         SecurityContextHolder.getContext().authentication = authentication
     }
