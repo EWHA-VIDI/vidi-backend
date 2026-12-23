@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPat
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
+import java.time.Clock
 import java.time.Duration
 import java.util.Base64
 
@@ -34,6 +35,7 @@ class SecurityConfigTests
         private val mockMvc: MockMvc,
         private val jwtProvider: JwtProvider,
         private val jwtProperties: JwtProperties,
+        private val clock: Clock,
         private val passwordEncoder: PasswordEncoder,
     ) {
         @Test
@@ -143,7 +145,8 @@ class SecurityConfigTests
         }
 
         private fun expiredToken(): String =
-            JwtProvider(jwtProperties.copy(accessTokenExpiration = Duration.ofSeconds(-1))).createAccessToken("42")
+            JwtProvider(jwtProperties.copy(accessTokenExpiration = Duration.ofSeconds(-1)), clock)
+                .createAccessToken("42")
 
         private fun ResultActions.andExpectError(
             code: String,
