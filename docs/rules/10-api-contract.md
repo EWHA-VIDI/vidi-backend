@@ -4,8 +4,9 @@
 
 ## 규칙
 
-- 본문이 있는 성공 응답은 `global/response/ApiResponse`로 감싸 `success`와 `data`를 내려준다.
-- 본문이 없는 성공 응답은 `204 No Content`로 응답하고 ApiResponse를 쓰지 않는다.
+- 본문이 있는 성공 응답은 응답 DTO를 감싸지 않고 그대로 내려준다. `{ success, data }` 같은 공통 래퍼를 쓰지 않는다.
+- 성공 여부는 HTTP 상태 코드로 구분한다.
+- 본문이 없는 성공 응답은 `204 No Content`로 응답한다.
 - 실패 응답은 `global/response/ErrorResponse`로 내려주고 HTTP 상태는 ErrorCode의 status를 따른다.
 - 에러 코드는 `global/error/ErrorCode`에 정의한 값만 사용하고, 응답의 `code`는 enum 이름이다.
 - 요청 형식 검증 실패는 `INVALID_INPUT`과 `errors`로 내려주고, FE가 분기해야 하는 비즈니스 규칙 위반은 도메인 ErrorCode를 추가한다.
@@ -17,7 +18,7 @@
 - `traceId`는 응답 헤더 `X-Trace-Id`와 같은 요청 추적 ID로 로그에서 같은 요청을 찾을 때 사용하며, FE는 분기에 쓰지 않고 문의·디버깅 용도로만 사용한다.
 - FE는 HTTP 상태와 `code`로 분기하고 `message`는 화면 표시에만 사용한다.
 - 인증·인가 실패도 Security의 EntryPoint와 AccessDeniedHandler가 같은 ErrorResponse 형식으로 내려준다.
-- 목록 응답은 Spring Data `Page`를 `PageResponse.from(page) { 응답 DTO 변환 }`으로 바꿔 `ApiResponse`의 `data`에 담는다.
+- 목록 응답은 Spring Data `Page`를 `PageResponse.from(page) { 응답 DTO 변환 }`으로 바꿔 그대로 내려준다.
 - `page`는 0부터 시작하고 `hasNext`로 다음 페이지 여부를 알려준다.
 - 비즈니스 실패는 `BusinessException(ErrorCode.X)`를 던지고, Controller에서 잡아 ErrorResponse를 직접 만들지 않는다.
 
@@ -52,11 +53,8 @@
 
 ```json
 {
-  "success": true,
-  "data": {
-    "videoId": "dQw4w9WgXcQ",
-    "commentCount": 120
-  }
+  "videoId": "dQw4w9WgXcQ",
+  "commentCount": 120
 }
 ```
 
@@ -64,7 +62,6 @@
 
 ```json
 {
-  "success": false,
   "code": "NOT_FOUND",
   "message": "요청한 리소스를 찾을 수 없습니다.",
   "errors": [],
@@ -76,7 +73,6 @@
 
 ```json
 {
-  "success": false,
   "code": "EXPIRED_TOKEN",
   "message": "로그인이 만료되었습니다. 다시 로그인해 주세요.",
   "errors": [],
@@ -88,7 +84,6 @@
 
 ```json
 {
-  "success": false,
   "code": "INVALID_INPUT",
   "message": "입력값이 올바르지 않습니다.",
   "errors": [
@@ -105,23 +100,20 @@
 
 ```json
 {
-  "success": true,
-  "data": {
-    "content": [
-      {
-        "commentId": 1,
-        "authorName": "viewer1"
-      },
-      {
-        "commentId": 2,
-        "authorName": "viewer2"
-      }
-    ],
-    "page": 0,
-    "size": 2,
-    "totalElements": 5,
-    "totalPages": 3,
-    "hasNext": true
-  }
+  "content": [
+    {
+      "commentId": 1,
+      "authorName": "viewer1"
+    },
+    {
+      "commentId": 2,
+      "authorName": "viewer2"
+    }
+  ],
+  "page": 0,
+  "size": 2,
+  "totalElements": 5,
+  "totalPages": 3,
+  "hasNext": true
 }
 ```

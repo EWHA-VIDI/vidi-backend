@@ -42,7 +42,7 @@
 - 식별자가 아닌 검색 조건을 경로 변수로 받지 않는다.
 - Entity를 `@RequestBody`로 받거나 응답으로 내려주지 않는다.
 - Service, Repository, Entity에 Swagger 어노테이션을 붙이지 않는다.
-- Swagger의 `@ApiResponse`를 쓰지 않는다. 공통 응답 `global/response/ApiResponse`와 이름이 겹치고 에러 응답은 공통 형식으로 정해져 있다.
+- Swagger의 `@ApiResponse`를 쓰지 않는다. 에러 응답은 공통 형식으로 정해져 있다.
 - Controller에서 if 문으로 입력을 검사해 ErrorResponse를 직접 만들지 않는다.
 - `message` 없이 제약 어노테이션을 붙여 검증기 기본 문구를 그대로 내려주지 않는다.
 - 사용자 입력 검증을 Service의 `@Validated`나 Entity 제약에 맡기지 않는다.
