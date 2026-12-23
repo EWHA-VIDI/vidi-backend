@@ -32,4 +32,6 @@ VIDI는 유튜브 댓글의 조직적 바이럴 의심 패턴을 근거와 함�
 - docs/rules/12-api-design.md
 - docs/rules/13-transaction-logging.md
 - docs/rules/20-package-structure.md
+- docs/rules/21-entity-dto.md
+- docs/rules/22-flyway.md
 - docs/rules/23-testing.md
