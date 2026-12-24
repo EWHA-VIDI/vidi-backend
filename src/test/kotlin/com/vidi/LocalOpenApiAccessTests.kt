@@ -48,6 +48,16 @@ class LocalOpenApiAccessTests
         }
 
         @Test
+        fun `인증 DTO의 필수 필드가 OpenAPI에 유지된다`() {
+            val response = mockMvc.perform(get("/v3/api-docs")).andReturn().response
+            val doc = JsonPath.parse(response.getContentAsString(Charsets.UTF_8))
+            val schemas = "$.components.schemas"
+            doc.read<List<String>>("$schemas.LoginRequest.required").toSet() shouldBe setOf("email", "password")
+            val required = doc.read<List<String>>("$schemas.AuthSessionResponse.required")
+            required.toSet() shouldBe setOf("accessToken", "role", "status")
+        }
+
+        @Test
         fun `문서 외 경로는 기본 인증을 유지한다`() {
             mockMvc
                 .perform(get("/api/private"))
