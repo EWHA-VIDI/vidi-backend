@@ -1,6 +1,6 @@
 package com.vidi.global.security
 
-import com.vidi.domain.auth.dto.AuthSession
+import com.vidi.domain.auth.dto.AuthSessionResponse
 import com.vidi.domain.member.service.MemberAccess
 import com.vidi.domain.member.service.MemberQueryService
 import com.vidi.global.error.BusinessException
@@ -29,13 +29,13 @@ class LoginSessions(
         request: HttpServletRequest,
         response: HttpServletResponse,
         member: MemberAccess,
-    ): AuthSession {
+    ): AuthSessionResponse {
         request.getSession(false)?.invalidate()
         // JWT에는 세션 쿠키 값과 독립적인 식별자만 넣는다.
         val login = Login(member.id, UUID.randomUUID().toString(), UUID.randomUUID().toString())
         request.session.setAttribute(KEY, login)
         cookie(response, "XSRF-TOKEN", login.csrf)
-        return AuthSession(jwt.createAccessToken(login.subject), member.role)
+        return AuthSessionResponse(jwt.createAccessToken(login.subject), member.role, member.status)
     }
 
     fun current(
@@ -43,11 +43,11 @@ class LoginSessions(
         subject: String,
     ): MemberAccess? = login(request)?.takeIf { it.subject == subject }?.let { members.access(it.memberId) }
 
-    fun refresh(request: HttpServletRequest): AuthSession {
+    fun refresh(request: HttpServletRequest): AuthSessionResponse {
         val login = verified(request) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
         val member = members.access(login.memberId) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
         request.changeSessionId()
-        return AuthSession(jwt.createAccessToken(login.subject), member.role)
+        return AuthSessionResponse(jwt.createAccessToken(login.subject), member.role, member.status)
     }
 
     fun logout(

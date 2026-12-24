@@ -15,13 +15,13 @@ data class MemberAccess(
 class MemberQueryService(
     private val jdbc: JdbcClient,
 ) {
-    fun credentials(loginId: String): Pair<Long, String>? =
+    fun credentials(email: String): Pair<Long, String>? =
         jdbc
-            .sql("SELECT member_id, password FROM member WHERE login_id = ?")
-            .param(loginId)
+            .sql("SELECT member_id, password FROM member WHERE email = ? LIMIT 2")
+            .param(email)
             .query { row, _ -> row.getLong("member_id") to row.getString("password") }
-            .optional()
-            .orElse(null)
+            .list()
+            .singleOrNull()
 
     fun access(id: Long): MemberAccess? =
         jdbc
