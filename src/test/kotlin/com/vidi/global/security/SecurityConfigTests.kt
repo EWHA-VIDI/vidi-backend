@@ -1,6 +1,8 @@
 package com.vidi.global.security
 
 import com.vidi.global.logging.TraceIdFilter
+import com.vidi.support.json
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
@@ -9,17 +11,15 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.annotation.Import
 import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
+import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
-import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
 import java.time.Clock
@@ -41,30 +41,42 @@ class SecurityConfigTests
     ) {
         @Test
         fun `토큰 없이 보호된 API를 호출하면 UNAUTHORIZED 에러 응답을 반환한다`() {
-            mockMvc
-                .perform(get(PROTECTED_PATH))
-                .andExpect(status().isUnauthorized)
-                .andExpectError("UNAUTHORIZED", "인증이 필요합니다.")
+            val response =
+                mockMvc
+                    .perform(get(PROTECTED_PATH))
+                    .andReturn()
+                    .response
+
+            response.status shouldBe HttpStatus.UNAUTHORIZED.value()
+            response.shouldBeError("UNAUTHORIZED", "인증이 필요합니다.")
         }
 
         @Test
         fun `유효한 토큰으로 보호된 API를 호출하면 인증된 subject로 응답한다`() {
             val token = jwtProvider.createAccessToken("42")
 
-            mockMvc
-                .perform(get(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer $token"))
-                .andExpect(status().isOk)
-                .andExpect(content().string("42"))
+            val response =
+                mockMvc
+                    .perform(get(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer $token"))
+                    .andReturn()
+                    .response
+
+            response.status shouldBe HttpStatus.OK.value()
+            response.contentAsString shouldBe "42"
         }
 
         @Test
         fun `만료된 토큰으로 호출하면 EXPIRED_TOKEN 에러 응답을 반환한다`() {
             val token = expiredToken()
 
-            mockMvc
-                .perform(get(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer $token"))
-                .andExpect(status().isUnauthorized)
-                .andExpectError("EXPIRED_TOKEN", "로그인이 만료되었습니다. 다시 로그인해 주세요.")
+            val response =
+                mockMvc
+                    .perform(get(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer $token"))
+                    .andReturn()
+                    .response
+
+            response.status shouldBe HttpStatus.UNAUTHORIZED.value()
+            response.shouldBeError("EXPIRED_TOKEN", "로그인이 만료되었습니다. 다시 로그인해 주세요.")
         }
 
         @Test
@@ -74,52 +86,76 @@ class SecurityConfigTests
             val encodedPayload = Base64.getUrlEncoder().withoutPadding().encodeToString(forgedPayload.toByteArray())
             val tampered = "$header.$encodedPayload.$signature"
 
-            mockMvc
-                .perform(get(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer $tampered"))
-                .andExpect(status().isUnauthorized)
-                .andExpectError("INVALID_TOKEN", "인증 정보가 올바르지 않습니다. 다시 로그인해 주세요.")
+            val response =
+                mockMvc
+                    .perform(get(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer $tampered"))
+                    .andReturn()
+                    .response
+
+            response.status shouldBe HttpStatus.UNAUTHORIZED.value()
+            response.shouldBeError("INVALID_TOKEN", "인증 정보가 올바르지 않습니다. 다시 로그인해 주세요.")
         }
 
         @Test
         fun `형식이 잘못된 토큰으로 호출하면 INVALID_TOKEN 에러 응답을 반환한다`() {
-            mockMvc
-                .perform(get(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer invalid.token.value"))
-                .andExpect(status().isUnauthorized)
-                .andExpectError("INVALID_TOKEN", "인증 정보가 올바르지 않습니다. 다시 로그인해 주세요.")
+            val response =
+                mockMvc
+                    .perform(get(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer invalid.token.value"))
+                    .andReturn()
+                    .response
+
+            response.status shouldBe HttpStatus.UNAUTHORIZED.value()
+            response.shouldBeError("INVALID_TOKEN", "인증 정보가 올바르지 않습니다. 다시 로그인해 주세요.")
         }
 
         @Test
         fun `Bearer 형식이 아닌 Authorization 헤더는 인증하지 않는다`() {
             val token = jwtProvider.createAccessToken("42")
 
-            mockMvc
-                .perform(get(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, "Basic $token"))
-                .andExpect(status().isUnauthorized)
-                .andExpectError("UNAUTHORIZED", "인증이 필요합니다.")
+            val response =
+                mockMvc
+                    .perform(get(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, "Basic $token"))
+                    .andReturn()
+                    .response
+
+            response.status shouldBe HttpStatus.UNAUTHORIZED.value()
+            response.shouldBeError("UNAUTHORIZED", "인증이 필요합니다.")
         }
 
         @Test
         fun `권한이 없는 사용자가 호출하면 FORBIDDEN 에러 응답을 반환한다`() {
             val token = jwtProvider.createAccessToken("42")
 
-            mockMvc
-                .perform(get(ADMIN_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer $token"))
-                .andExpect(status().isForbidden)
-                .andExpectError("FORBIDDEN", "접근 권한이 없습니다.")
+            val response =
+                mockMvc
+                    .perform(get(ADMIN_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer $token"))
+                    .andReturn()
+                    .response
+
+            response.status shouldBe HttpStatus.FORBIDDEN.value()
+            response.shouldBeError("FORBIDDEN", "접근 권한이 없습니다.")
         }
 
         @Test
         fun `인증이 필요 없는 경로는 만료된 토큰이 있어도 호출한다`() {
-            mockMvc
-                .perform(get("/actuator/health").header(HttpHeaders.AUTHORIZATION, "Bearer ${expiredToken()}"))
-                .andExpect(status().isOk)
+            val response =
+                mockMvc
+                    .perform(get("/actuator/health").header(HttpHeaders.AUTHORIZATION, "Bearer ${expiredToken()}"))
+                    .andReturn()
+                    .response
+
+            response.status shouldBe HttpStatus.OK.value()
         }
 
         @Test
         fun `health는 인증 없이 호출한다`() {
-            mockMvc
-                .perform(get("/actuator/health"))
-                .andExpect(status().isOk)
+            val response =
+                mockMvc
+                    .perform(get("/actuator/health"))
+                    .andReturn()
+                    .response
+
+            response.status shouldBe HttpStatus.OK.value()
         }
 
         @Test
@@ -149,19 +185,19 @@ class SecurityConfigTests
             JwtProvider(jwtProperties.copy(accessTokenExpiration = Duration.ofSeconds(-1)), clock)
                 .createAccessToken("42")
 
-        private fun ResultActions.andExpectError(
+        private fun MockHttpServletResponse.shouldBeError(
             code: String,
             message: String,
-        ): ResultActions =
-            andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(content().encoding(Charsets.UTF_8))
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.code").value(code))
-                .andExpect(jsonPath("$.message").value(message))
-                .andExpect(jsonPath("$.errors").isEmpty)
-                .andExpect { result ->
-                    jsonPath("$.traceId").value(result.response.getHeader(TraceIdFilter.TRACE_ID_HEADER)).match(result)
-                }
+        ) {
+            val mediaType = MediaType.parseMediaType(contentType.shouldNotBeNull())
+            mediaType.isCompatibleWith(MediaType.APPLICATION_JSON) shouldBe true
+            characterEncoding shouldBe Charsets.UTF_8.name()
+            json("$.success") shouldBe false
+            json("$.code") shouldBe code
+            json("$.message") shouldBe message
+            json("$.errors") shouldBe emptyList<Any>()
+            json("$.traceId") shouldBe getHeader(TraceIdFilter.TRACE_ID_HEADER).shouldNotBeNull()
+        }
 
         private companion object {
             const val PROTECTED_PATH = "/api/test/security/me"

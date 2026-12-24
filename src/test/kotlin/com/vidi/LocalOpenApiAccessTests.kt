@@ -1,14 +1,16 @@
 package com.vidi
 
+import com.vidi.support.json
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.http.HttpStatus
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -20,16 +22,24 @@ class LocalOpenApiAccessTests
     ) {
         @Test
         fun `로컬 OpenAPI는 인증 없이 읽는다`() {
-            mockMvc
-                .perform(get("/v3/api-docs"))
-                .andExpect(status().isOk)
-                .andExpect(jsonPath("$.openapi").exists())
+            val response =
+                mockMvc
+                    .perform(get("/v3/api-docs"))
+                    .andReturn()
+                    .response
+
+            response.status shouldBe HttpStatus.OK.value()
+            response.json("$.openapi").shouldNotBeNull()
         }
 
         @Test
         fun `문서 외 경로는 기본 인증을 유지한다`() {
-            mockMvc
-                .perform(get("/api/private"))
-                .andExpect(status().isUnauthorized)
+            val response =
+                mockMvc
+                    .perform(get("/api/private"))
+                    .andReturn()
+                    .response
+
+            response.status shouldBe HttpStatus.UNAUTHORIZED.value()
         }
     }

@@ -7,10 +7,10 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.ApplicationContext
 import org.springframework.core.env.Environment
+import org.springframework.http.HttpStatus
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 @SpringBootTest(
     properties = [
@@ -32,8 +32,12 @@ class ProdOpenApiAccessTests
             environment.getProperty("springdoc.api-docs.enabled", Boolean::class.java) shouldBe false
             environment.getProperty("springdoc.swagger-ui.enabled", Boolean::class.java) shouldBe false
             context.containsBean("localOpenApiSecurity") shouldBe false
-            mockMvc
-                .perform(get("/v3/api-docs"))
-                .andExpect(status().isUnauthorized)
+            val response =
+                mockMvc
+                    .perform(get("/v3/api-docs"))
+                    .andReturn()
+                    .response
+
+            response.status shouldBe HttpStatus.UNAUTHORIZED.value()
         }
     }
