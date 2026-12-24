@@ -1,29 +1,38 @@
 package com.vidi.global.security
 
+import com.vidi.domain.member.service.MemberAccess
+import com.vidi.domain.member.service.MemberQueryService
 import com.vidi.global.logging.TraceIdFilter
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.Mockito.doReturn
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.annotation.Import
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
+import org.springframework.mock.web.MockHttpSession
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.context.ActiveProfiles
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
+import tools.jackson.databind.ObjectMapper
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 import java.util.Base64
 
 @SpringBootTest
@@ -34,11 +43,163 @@ class SecurityConfigTests
     @Autowired
     constructor(
         private val mockMvc: MockMvc,
+        private val mapper: ObjectMapper,
         private val jwtProvider: JwtProvider,
         private val jwtProperties: JwtProperties,
-        private val clock: Clock,
         private val passwordEncoder: PasswordEncoder,
     ) {
+        @MockitoBean
+        private lateinit var members: MemberQueryService
+
+        @MockitoBean
+        private lateinit var clock: Clock
+
+        @BeforeEach
+        fun resetTime() {
+            doReturn(Instant.parse("2026-01-01T00:00:00Z")).`when`(clock).instant()
+        }
+
+        private fun login(): Triple<MockHttpSession, String, String> {
+            doReturn(42L to passwordEncoder.encode("sample")).`when`(members).credentials("demo@example.org")
+            setStatus("ACTIVE")
+            val result =
+                mockMvc
+                    .perform(
+                        post("/api/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""{"email":"demo@example.org","password":"sample"}"""),
+                    ).andExpect(status().isOk)
+                    .andExpect(jsonPath("$.role").value("INVESTIGATOR"))
+                    .andExpect(jsonPath("$.status").value("ACTIVE"))
+                    .andExpect(jsonPath("$.data").doesNotExist())
+                    .andReturn()
+            val token = mapper.readTree(result.response.contentAsString).get("accessToken").asString()
+            val csrf = requireNotNull(result.response.getCookie("XSRF-TOKEN")).value
+            return Triple(result.request.session as MockHttpSession, token, csrf)
+        }
+
+        private fun setStatus(status: String) {
+            doReturn(MemberAccess(42L, "INVESTIGATOR", status)).`when`(members).access(42L)
+        }
+
+        @Test
+        fun `토큰 만료 후 갱신하면 다시 접근하고 로그아웃 후 두 인증 수단이 모두 차단된다`() {
+            val (session, token, csrf) = login()
+
+            fun access(value: String) =
+                mockMvc.perform(
+                    get(PROTECTED_PATH).session(session).header(HttpHeaders.AUTHORIZATION, "Bearer $value"),
+                )
+            access(token).andExpect(status().isOk)
+            val later = clock.instant().plus(jwtProperties.accessTokenExpiration).plusSeconds(1)
+            doReturn(later).`when`(clock).instant()
+            access(token).andExpect(status().isUnauthorized).andExpect(jsonPath("$.code").value("EXPIRED_TOKEN"))
+            val result =
+                mockMvc
+                    .perform(post("/api/auth/refresh").session(session).header("X-XSRF-TOKEN", csrf))
+                    .andExpect(status().isOk)
+                    .andExpect(jsonPath("$.status").value("ACTIVE"))
+                    .andReturn()
+            val next = mapper.readTree(result.response.contentAsString).get("accessToken").asString()
+            access(next).andExpect(status().isOk)
+            mockMvc
+                .perform(post("/api/auth/logout").session(session).header("X-XSRF-TOKEN", csrf))
+                .andExpect(status().isNoContent)
+            session.isInvalid shouldBe true
+            mockMvc
+                .perform(get(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer $next"))
+                .andExpect(status().isUnauthorized)
+            mockMvc
+                .perform(post("/api/auth/refresh").header("X-XSRF-TOKEN", csrf))
+                .andExpect(status().isUnauthorized)
+        }
+
+        @Test
+        fun `이메일 형식과 로그인 횟수 제한 및 제한 해제를 확인한다`() {
+            fun attempt(email: String) =
+                mockMvc.perform(
+                    post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""{"email":"$email","password":"wrong"}"""),
+                )
+            attempt("invalid").andExpect(status().isBadRequest)
+            repeat(5) { attempt("limit@example.org").andExpect(status().isUnauthorized) }
+            attempt("LIMIT@example.org").andExpect(status().isTooManyRequests)
+            doReturn(clock.instant().plus(Duration.ofMinutes(5))).`when`(clock).instant()
+            attempt("limit@example.org").andExpect(status().isUnauthorized)
+        }
+
+        @Test
+        fun `같은 세션의 보호 요청은 세션 ID를 교체하지 않는다`() {
+            val (session, token) = login()
+            session.setNew(false)
+            val originalId = session.id
+            repeat(2) {
+                mockMvc
+                    .perform(get(PROTECTED_PATH).session(session).header(HttpHeaders.AUTHORIZATION, "Bearer $token"))
+                    .andExpect(status().isOk)
+                session.id shouldBe originalId
+            }
+        }
+
+        @Test
+        fun `정지 즉시 기존 토큰으로 보호 API를 사용할 수 없다`() {
+            val (session, token) = login()
+            setStatus("SUSPENDED")
+            mockMvc
+                .perform(get(PROTECTED_PATH).session(session).header(HttpHeaders.AUTHORIZATION, "Bearer $token"))
+                .andExpect(status().isForbidden)
+        }
+
+        @Test
+        fun `재발급과 로그아웃은 CSRF를 검증하고 로그아웃한 토큰은 새 세션에서도 거부한다`() {
+            val (session, token, csrf) = login()
+            val refresh = "/api/auth/refresh"
+            val logout = "/api/auth/logout"
+            val header = "X-XSRF-TOKEN"
+            mockMvc.perform(post(refresh).session(session)).andExpect(status().isForbidden)
+            mockMvc.perform(post(logout).session(session).header(header, "wrong")).andExpect(status().isForbidden)
+            mockMvc
+                .perform(post(refresh).session(session).header(header, csrf))
+                .andExpect(status().isOk)
+                .andExpect(jsonPath("$.accessToken").isString)
+            mockMvc.perform(post(logout).session(session).header(header, csrf)).andExpect(status().isNoContent)
+            session.isInvalid shouldBe true
+            mockMvc.perform(post(logout)).andExpect(status().isNoContent)
+            mockMvc.perform(post(refresh)).andExpect(status().isUnauthorized)
+            val next = login().first
+            mockMvc
+                .perform(get(PROTECTED_PATH).session(next).header(HttpHeaders.AUTHORIZATION, "Bearer $token"))
+                .andExpect(status().isUnauthorized)
+        }
+
+        @Test
+        fun `인증 실패 시 기존 세션은 유지한다`() {
+            val (session, token) = login()
+            mockMvc
+                .perform(
+                    post("/api/auth/login")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""{"email":"demo@example.org","password":"wrong"}"""),
+                ).andExpect(status().isUnauthorized)
+            mockMvc
+                .perform(get(PROTECTED_PATH).session(session).header(HttpHeaders.AUTHORIZATION, "Bearer $token"))
+                .andExpect(status().isOk)
+        }
+
+        @Test
+        fun `빈 입력은 두 필드 오류를 반환한다`() {
+            mockMvc
+                .perform(
+                    post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""{"email":"","password":""}"""),
+                ).andExpect(status().isBadRequest)
+                .andExpect(jsonPath("$.errors.length()").value(2))
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+        }
+
         @Test
         fun `토큰 없이 보호된 API를 호출하면 UNAUTHORIZED 에러 응답을 반환한다`() {
             mockMvc
@@ -49,10 +210,10 @@ class SecurityConfigTests
 
         @Test
         fun `유효한 토큰으로 보호된 API를 호출하면 인증된 subject로 응답한다`() {
-            val token = jwtProvider.createAccessToken("42")
+            val (session, token) = login()
 
             mockMvc
-                .perform(get(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer $token"))
+                .perform(get(PROTECTED_PATH).session(session).header(HttpHeaders.AUTHORIZATION, "Bearer $token"))
                 .andExpect(status().isOk)
                 .andExpect(content().string("42"))
         }
@@ -90,20 +251,20 @@ class SecurityConfigTests
 
         @Test
         fun `Bearer 형식이 아닌 Authorization 헤더는 인증하지 않는다`() {
-            val token = jwtProvider.createAccessToken("42")
+            val (session, token) = login()
 
             mockMvc
-                .perform(get(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, "Basic $token"))
+                .perform(get(PROTECTED_PATH).session(session).header(HttpHeaders.AUTHORIZATION, "Basic $token"))
                 .andExpect(status().isUnauthorized)
                 .andExpectError("UNAUTHORIZED", "인증이 필요합니다.")
         }
 
         @Test
         fun `권한이 없는 사용자가 호출하면 FORBIDDEN 에러 응답을 반환한다`() {
-            val token = jwtProvider.createAccessToken("42")
+            val (session, token) = login()
 
             mockMvc
-                .perform(get(ADMIN_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer $token"))
+                .perform(get(ADMIN_PATH).session(session).header(HttpHeaders.AUTHORIZATION, "Bearer $token"))
                 .andExpect(status().isForbidden)
                 .andExpectError("FORBIDDEN", "접근 권한이 없습니다.")
         }

@@ -47,3 +47,15 @@ logging:
   level:
     root: INFO
     com.vidi: INFO
+
+server:
+  servlet:
+    session:
+      timeout: 7d
+      tracking-modes: cookie
+      cookie:
+        name: VIDI_SESSION
+        http-only: true
+        secure: true
+        same-site: strict
+        path: /
