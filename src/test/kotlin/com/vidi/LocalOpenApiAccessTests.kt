@@ -1,5 +1,7 @@
 package com.vidi
 
+import com.jayway.jsonpath.JsonPath
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -24,6 +26,25 @@ class LocalOpenApiAccessTests
                 .perform(get("/v3/api-docs"))
                 .andExpect(status().isOk)
                 .andExpect(jsonPath("$.openapi").exists())
+        }
+
+        @Test
+        fun `인증 문서는 로그인 오류와 세션 갱신 조건 및 본문 없는 로그아웃을 명시한다`() {
+            val response = mockMvc.perform(get("/v3/api-docs")).andReturn().response
+            val doc = JsonPath.parse(response.getContentAsString(Charsets.UTF_8))
+            val login = "$.paths['/api/auth/login'].post"
+            val refresh = "$.paths['/api/auth/refresh'].post"
+            val logout = "$.paths['/api/auth/logout'].post"
+            val json = "content['application/json']"
+            val sessionRef = "#/components/schemas/AuthSessionResponse"
+            doc.read<String>("$login.responses['200'].$json.schema['\$ref']") shouldBe sessionRef
+            doc.read<String>("$refresh.responses['200'].$json.schema['\$ref']") shouldBe sessionRef
+            doc.read<String>("$login.summary") shouldBe "이메일 로그인"
+            doc.read<String>("$login.responses['429'].$json.example.code") shouldBe "LOGIN_RATE_LIMITED"
+            doc.read<String>("$login.responses['400'].$json.example.errors[0].field") shouldBe "email"
+            doc.read<List<String>>("$refresh.parameters[*].name").toSet() shouldBe setOf("VIDI_SESSION", "X-XSRF-TOKEN")
+            doc.read<String>("$refresh.responses['403'].$json.example.code") shouldBe "FORBIDDEN"
+            doc.read<Map<String, Any>>("$logout.responses['204']").containsKey("content") shouldBe false
         }
 
         @Test
