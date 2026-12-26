@@ -101,7 +101,7 @@ CREATE TABLE video (
 CREATE TABLE comment (
     comment_id        VARCHAR(67) NOT NULL COMMENT '가명 댓글 ID',
     video_id          VARCHAR(20) NOT NULL,
-    author_channel_id VARCHAR(67) NOT NULL COMMENT '가명 채널 ID',
+    author_channel_id VARCHAR(67) NULL     COMMENT '가명 채널 ID, 작성자 정보가 없으면 NULL',
     parent_comment_id VARCHAR(67) NULL     COMMENT '답글일 때만 입력, FK 없음',
     content           TEXT        NOT NULL,
     like_count        INT         NOT NULL DEFAULT 0,

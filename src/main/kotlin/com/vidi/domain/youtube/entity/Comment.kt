@@ -13,6 +13,7 @@ import java.time.Instant
 
 /**
  * 수집한 유튜브 댓글. ID는 가명 댓글 ID이고, 답글이면 parentCommentId에 최상위 댓글 ID를 둔다.
+ * 작성자 정보가 없는 댓글은 authorChannelId가 null이다.
  *
  * 수집 데이터의 컬럼을 그대로 받는 생성자라 LongParameterList를 이 클래스에서만 끈다.
  */
@@ -22,7 +23,7 @@ import java.time.Instant
 class Comment(
     commentId: String,
     video: Video,
-    authorChannelId: String,
+    authorChannelId: String?,
     parentCommentId: String? = null,
     content: String,
     likeCount: Int = 0,
@@ -39,8 +40,8 @@ class Comment(
     var video: Video = video
         protected set
 
-    @Column(name = "author_channel_id", nullable = false, length = 67)
-    var authorChannelId: String = authorChannelId
+    @Column(name = "author_channel_id", length = 67)
+    var authorChannelId: String? = authorChannelId
         protected set
 
     @Column(name = "parent_comment_id", length = 67)
