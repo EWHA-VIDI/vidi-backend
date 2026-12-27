@@ -1,0 +1,129 @@
+name: Backend Deploy
+
+# main에 머지되어 Backend CI가 통과하면 이미지를 ECR에 올리고 운영 서버에 배포한다.
+# 서버 설정과 배포 스크립트는 vidi-infra의 deploy/에 있고, 여기서는 SSM 문서 vidi-deploy만 호출한다.
+# 롤백은 Actions에서 이 workflow를 main으로 수동 실행하고 되돌릴 커밋 SHA를 넣는다.
+on:
+  workflow_run:
+    workflows: [Backend CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 배포할 main의 커밋 SHA(40자). 비우면 main 최신 커밋
+        required: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04-arm
+    environment: production
+    timeout-minutes: 30
+    env:
+      AWS_REGION: ap-northeast-2
+      SERVICE: backend
+      ECR_REPOSITORY: vidi-backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Pick commit to deploy
+        id: target
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          sha="${INPUT_SHA:-${RUN_SHA:-$GITHUB_SHA}}"
+          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::40자 커밋 SHA가 아닙니다: $sha"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::main에 없는 커밋은 배포하지 않습니다: $sha"
+            exit 1
+          fi
+          git checkout --quiet "$sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
+        id: ecr
+
+      # 태그를 덮어쓸 수 없는 저장소라, 이미 올린 커밋(롤백)은 빌드를 건너뛴다.
+      - name: Check existing image
+        id: image
+        env:
+          IMAGE_TAG: ${{ steps.target.outputs.sha }}
+        run: |
+          if aws ecr describe-images --repository-name "$ECR_REPOSITORY" \
+            --image-ids imageTag="$IMAGE_TAG" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        if: steps.image.outputs.exists == 'false'
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        if: steps.image.outputs.exists == 'false'
+
+      - name: Build jar
+        if: steps.image.outputs.exists == 'false'
+        run: ./gradlew --no-daemon bootJar
+
+      - name: Build and push image
+        if: steps.image.outputs.exists == 'false'
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.target.outputs.sha }}
+        run: |
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      - name: Deploy with SSM
+        env:
+          IMAGE_TAG: ${{ steps.target.outputs.sha }}
+        run: |
+          params=$(printf '{"Service":["%s"],"ImageTag":["%s"]}' "$SERVICE" "$IMAGE_TAG")
+          command_id=$(aws ssm send-command \
+            --document-name vidi-deploy \
+            --targets Key=tag:Name,Values=vidi-app \
+            --parameters "$params" \
+            --comment "$GITHUB_REPOSITORY $IMAGE_TAG" \
+            --query Command.CommandId --output text)
+          echo "SSM command: $command_id"
+
+          status=Pending
+          for _ in $(seq 1 100); do
+            sleep 10
+            status=$(aws ssm list-command-invocations --command-id "$command_id" \
+              --query 'CommandInvocations[0].Status' --output text)
+            case "$status" in
+              Pending | InProgress | Delayed | None) continue ;;
+              *) break ;;
+            esac
+          done
+
+          aws ssm list-command-invocations --command-id "$command_id" --details \
+            --query 'CommandInvocations[0].CommandPlugins[0].Output' --output text || true
+          echo "status: $status"
+          test "$status" = Success
