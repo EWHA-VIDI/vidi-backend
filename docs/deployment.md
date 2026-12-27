@@ -33,7 +33,7 @@ FE Nginx는 SPA fallback과 `/api/` 프록시, Docker DNS의 백엔드 주소 �
 
 | 위치           | 값과 용도                                                                                        |
 | -------------- | ------------------------------------------------------------------------------------------------ |
-| BE 실행 환경   | SPRING_PROFILES_ACTIVE=prod, DB_URL, DB_USERNAME, DB_PASSWORD, JWT_SECRET, CORS_ALLOWED_ORIGINS  |
+| BE 실행 환경   | SPRING_PROFILES_ACTIVE=prod, DB_URL, DB_USERNAME, DB_PASSWORD, JWT_SECRET, JWT_ACCESS_TOKEN_EXPIRATION, CORS_ALLOWED_ORIGINS |
 | FE 빌드 공개값 | VITE_API_BASE_URL=/api                                                                           |
 | 배포 설정     | org secret AWS_ACCOUNT_ID (배포할 AWS 계정 ID), production Environment(배포 브랜치 main)          |
 
@@ -41,7 +41,7 @@ FE Nginx는 SPA fallback과 `/api/` 프록시, Docker DNS의 백엔드 주소 �
 CORS_ALLOWED_ORIGINS에는 브라우저에서 접속하는 배포 FE 주소를 `https://`까지 포함해 넣고, 여러 개면 쉼표로 구분한다.
 같은 origin의 Nginx `/api/` 프록시로 연결해도 비워 두지 않는다. TLS가 프록시에서 끝나 BE는 요청을 http로 받으므로, 비워 두면 POST 같은 요청이 403으로 거부된다.
 운영 DB 값과 비밀값은 SSM Parameter Store `/vidi/prod/backend/<이름>`에 SecureString으로 두고, 배포할 때 서버가 읽어 주입한다. SPRING_PROFILES_ACTIVE=prod는 서버 compose 파일이 넣는다.
-배포할 때 그 커밋의 `.env.example` 키(맨 아래 `# 로컬 전용` 구역 제외)가 모두 Parameter Store에 있어야 하고, 하나라도 없으면 배포 전에 멈춘다. 그래서 새 환경변수는 `.env.example`에 추가하고 Parameter Store에도 넣는다. 로컬에서만 쓰는 값은 `# 로컬 전용` 아래에 둔다.
+배포할 때 그 커밋의 `.env.example` 키(맨 아래 `# 로컬 전용` 구역 제외)가 모두 Parameter Store에 있어야 하고, 하나라도 없으면 배포 전에 멈춘다. 그래서 새 환경변수는 `.env.example`에 추가하고 Parameter Store에도 넣는다. 로컬에서만 쓰는 값은 `# 로컬 전용` 아래에 둔다. 이 구역 표시가 생기기 전 커밋으로 롤백하면 `DB_PORT`까지 요구해서 배포가 멈춘다.
 CI의 `scripts/check-env-example.sh`가 `application.yml`, `application-prod.yml`, 코드의 `@Value`에서 쓰는 환경변수가 `.env.example`에 있는지 검사한다. Spring 이름 변환 바인딩으로만 들어오는 값은 찾지 못하므로 직접 추가한다.
 DB_URL에는 TLS 검증과 UTC 세션 설정을 포함하고 RDS CA를 신뢰하도록 구성한다.
 FE의 VITE 환경변수와 Docker build argument에 서버 비밀값을 넣지 않는다.
