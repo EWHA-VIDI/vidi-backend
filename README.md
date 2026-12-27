@@ -63,3 +63,4 @@ Swagger는 local에서만 켜며 `/v3/api-docs`, `/swagger-ui/index.html`을 인
 
 [컨테이너·OIDC·ECR·SSM 배포 설정](docs/deployment.md)을 사용한다.
 FE Dockerfile과 Nginx 설정은 FE 레포에서 관리한다.
+배포 workflow는 GitHub 조직 secret `AWS_ACCOUNT_ID`(배포할 AWS 계정 ID)를 쓴다. 앱 설정이 아니라 로컬 실행과 `.env`에는 필요 없다.
