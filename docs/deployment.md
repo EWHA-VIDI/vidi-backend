@@ -36,7 +36,7 @@ FE Nginx는 SPA fallback과 `/api/` 프록시, Docker DNS의 백엔드 주소 �
 | -------------- | ------------------------------------------------------------------------------------------------ |
 | BE 실행 환경   | SPRING_PROFILES_ACTIVE=prod, DB_URL, DB_USERNAME, DB_PASSWORD, JWT_SECRET, CORS_ALLOWED_ORIGINS  |
 | FE 빌드 공개값 | VITE_API_BASE_URL=/api                                                                           |
-| 배포 설정     | production Environment 변수 AWS_DEPLOY_ROLE_ARN (vidi-infra output `github_deploy_role_arns`)     |
+| 배포 설정     | production Environment secret AWS_DEPLOY_ROLE_ARN (vidi-infra output `github_deploy_role_arns`)  |
 
 로컬 DB 값은 `.env.example`을 참고하고 실제 비밀값은 커밋하지 않는다.
 CORS_ALLOWED_ORIGINS에는 브라우저에서 접속하는 배포 FE 주소를 `https://`까지 포함해 넣고, 여러 개면 쉼표로 구분한다.
@@ -47,13 +47,13 @@ FE의 VITE 환경변수와 Docker build argument에 서버 비밀값을 넣지 �
 
 ## 배포 흐름
 
-1. main에 push되어 Backend CI가 통과하면 Backend Deploy가 실행된다.
-2. GitHub Actions OIDC로 production Environment 전용 IAM Role을 받는다. 장기 AWS access key는 GitHub Secrets에 저장하지 않는다.
+1. main에 push되면 Backend Deploy가 Backend CI를 다시 실행하고, 통과하면 배포한다. 그사이 main에 더 새 커밋이 들어왔으면 건너뛴다.
+2. GitHub Actions OIDC로 production Environment 전용 IAM Role을 받는다. 장기 AWS access key는 GitHub Secrets에 저장하지 않는다. 공개 레포라 로그의 계정 ID는 가린다.
 3. ARM 러너에서 이미지를 빌드해 ECR `vidi-backend`에 커밋 SHA 태그로 올린다. 운영 EC2가 ARM(t4g)이다.
-4. SSM 문서 `vidi-deploy`에 서비스 이름과 커밋 SHA만 넘긴다. 서버는 새 이미지로 바꾸고, 헬스체크에 실패하면 이전 이미지로 되돌린다.
+4. SSM 문서 `vidi-deploy-backend`에 커밋 SHA만 넘긴다. 서버는 새 이미지로 바꾸고, 헬스체크에 실패하면 이전 이미지로 되돌린다. 결과는 CloudWatch 로그 그룹 `/vidi/deploy`에서 읽는다. 컨테이너 로그는 공개 로그에 남기지 않으므로 서버에서 확인한다.
 
-롤백은 Backend Deploy를 main에서 수동 실행하고 되돌릴 main 커밋 SHA를 넣는다. 이미 올린 이미지는 다시 빌드하지 않는다.
-배포 권한은 자기 ECR 저장소와 `vidi-deploy` 문서로 제한되어 서버에서 다른 명령을 실행할 수 없다.
+롤백은 Backend Deploy를 main에서 수동 실행하고 되돌릴 main 커밋 SHA를 넣는다. ECR에 남아 있는 이미지(최근 10개)는 다시 빌드하지 않고, 지워진 이미지는 그 커밋으로 다시 빌드한다.
+배포 권한은 자기 ECR 저장소와 `vidi-deploy-backend` 문서로 제한되어 서버에서 다른 명령을 실행하거나 frontend를 배포할 수 없다.
 
 ## 확인 사항
 
