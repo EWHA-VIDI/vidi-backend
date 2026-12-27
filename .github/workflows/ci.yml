@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches: [develop, main]
-  # Deploy workflow가 배포 전에 같은 검사를 부른다.
+  # Deploy workflow가 부른다.
   workflow_call:
 
 permissions:
