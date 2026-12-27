@@ -3,8 +3,7 @@
 ## 이번 범위
 
 배포 방식, BE Dockerfile, FE의 SPA 배포 설정, 필요한 환경변수를 정리한다.
-배포 workflow는 각 레포가 자기 서비스만 배포하도록 관리한다(`.github/workflows/deploy.yml`).
-서버의 compose 파일과 배포 스크립트는 [vidi-infra](https://github.com/EWHA-VIDI/vidi-infra)의 `deploy/`에서 관리한다.
+각 레포는 `.github/workflows/deploy.yml`에서 자기 서비스 배포만 시작한다. 배포 로직(`.github/workflows/deploy-service.yml`), 서버 compose 파일, 배포 스크립트(`deploy/`)는 [vidi-infra](https://github.com/EWHA-VIDI/vidi-infra)에서 관리한다.
 FE SHA를 BE workflow에 입력해 두 앱을 함께 배포하지 않는다.
 
 ## 서버와 데이터
@@ -36,7 +35,7 @@ FE Nginx는 SPA fallback과 `/api/` 프록시, Docker DNS의 백엔드 주소 �
 | -------------- | ------------------------------------------------------------------------------------------------ |
 | BE 실행 환경   | SPRING_PROFILES_ACTIVE=prod, DB_URL, DB_USERNAME, DB_PASSWORD, JWT_SECRET, CORS_ALLOWED_ORIGINS  |
 | FE 빌드 공개값 | VITE_API_BASE_URL=/api                                                                           |
-| 배포 설정     | production Environment secret AWS_DEPLOY_ROLE_ARN (vidi-infra output `github_deploy_role_arns`)  |
+| 배포 설정     | production Environment secret AWS_ACCOUNT_ID (배포할 AWS 계정 ID)                                |
 
 로컬 DB 값은 `.env.example`을 참고하고 실제 비밀값은 커밋하지 않는다.
 CORS_ALLOWED_ORIGINS에는 브라우저에서 접속하는 배포 FE 주소를 `https://`까지 포함해 넣고, 여러 개면 쉼표로 구분한다.
@@ -47,7 +46,7 @@ FE의 VITE 환경변수와 Docker build argument에 서버 비밀값을 넣지 �
 
 ## 배포 흐름
 
-1. main에 push되면 Backend Deploy가 Backend CI를 다시 실행하고, 통과하면 배포한다. 그사이 main에 더 새 커밋이 들어왔으면 건너뛴다.
+1. main에 push되면 Backend Deploy가 Backend CI를 다시 실행하고, 통과하면 vidi-infra의 배포 workflow를 `@main`으로 부른다. 그사이 main에 더 새 커밋이 들어왔으면 건너뛴다.
 2. GitHub Actions OIDC로 production Environment 전용 IAM Role을 받는다. 장기 AWS access key는 GitHub Secrets에 저장하지 않는다. 공개 레포라 로그의 계정 ID는 가린다.
 3. ARM 러너에서 이미지를 빌드해 ECR `vidi-backend`에 커밋 SHA 태그로 올린다. 운영 EC2가 ARM(t4g)이다.
 4. SSM 문서 `vidi-deploy-backend`에 커밋 SHA만 넘긴다. 서버는 새 이미지로 바꾸고, 헬스체크에 실패하면 이전 이미지로 되돌린다. 결과는 CloudWatch 로그 그룹 `/vidi/deploy`에서 읽는다. 컨테이너 로그는 공개 로그에 남기지 않으므로 서버에서 확인한다.
