@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.KotlinModule
 
 class PageResponseTest {
     @Test
@@ -48,5 +50,14 @@ class PageResponseTest {
         response.totalElements shouldBe 0
         response.totalPages shouldBe 0
         response.hasNext shouldBe false
+    }
+
+    @Test
+    fun `목록 응답은 감싸지 않고 페이지 정보를 최상위에 담는다`() {
+        val mapper = JsonMapper.builder().addModule(KotlinModule.Builder().build()).build()
+        val response = PageResponse.from(PageImpl(listOf("a", "b"), PageRequest.of(0, 2), 5))
+
+        mapper.writeValueAsString(response) shouldBe
+            """{"content":["a","b"],"page":0,"size":2,"totalElements":5,"totalPages":3,"hasNext":true}"""
     }
 }

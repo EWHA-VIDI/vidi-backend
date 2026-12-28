@@ -2,9 +2,11 @@ package com.vidi.global.security
 
 import com.vidi.global.logging.TraceIdFilter
 import com.vidi.support.json
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -192,7 +194,7 @@ class SecurityConfigTests
             val mediaType = MediaType.parseMediaType(contentType.shouldNotBeNull())
             mediaType.isCompatibleWith(MediaType.APPLICATION_JSON) shouldBe true
             characterEncoding shouldBe Charsets.UTF_8.name()
-            json("$.success") shouldBe false
+            json("$").shouldBeInstanceOf<Map<String, Any?>>().keys shouldNotContain "success"
             json("$.code") shouldBe code
             json("$.message") shouldBe message
             json("$.errors") shouldBe emptyList<Any>()
