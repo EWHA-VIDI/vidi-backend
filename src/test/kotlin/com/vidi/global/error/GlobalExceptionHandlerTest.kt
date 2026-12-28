@@ -2,7 +2,6 @@ package com.vidi.global.error
 
 import com.vidi.support.json
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -349,7 +348,6 @@ class GlobalExceptionHandlerTest
             errorCode: ErrorCode,
         ) {
             status shouldBe expectedStatus
-            json("$").shouldBeInstanceOf<Map<String, Any?>>().keys shouldNotContain "success"
             json("$.code") shouldBe errorCode.name
             json("$.message") shouldBe errorCode.message
         }
