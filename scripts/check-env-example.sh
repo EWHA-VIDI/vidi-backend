@@ -10,8 +10,7 @@ for f in "$ENV_FILE" "${YML_FILES[@]}"; do
   [ -f "$f" ] || { echo "::error::$f 파일이 없습니다."; exit 1; }
 done
 
-# 배포 workflow(vidi-infra deploy-service.yml)와 같은 규칙으로 운영 키를 뽑는다.
-prod_keys=$(awk '/^# 로컬 전용/ { exit } /^[A-Z][A-Z0-9_]*=/ { sub(/=.*/, ""); print }' "$ENV_FILE" | sort -u)
+prod_keys=$(bash scripts/prod-env-keys.sh | sort -u)
 
 # grep의 매치 없음(1)은 허용하고 오류(2)는 실패시킨다.
 match() { grep "$@" || [ $? -eq 1 ]; }
