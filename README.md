@@ -23,7 +23,8 @@ Compose와 properties에서 해석이 달라지는 `$`, 역슬래시 등은 로�
 MySQL root 비밀번호는 최초 초기화 때 자동 생성하며 앱은 DB_USERNAME 계정만 사용한다.
 prod 프로필은 `.env`를 읽지 않고 배포 환경에서 주입한 값을 사용한다.
 기본 프로필은 `local`이고 운영에서는 `SPRING_PROFILES_ACTIVE=prod`를 명시한다.
-로컬 MySQL 포트 기본값은 3307이다. 변경하면 DB_URL도 함께 수정한다.
+로컬 MySQL 포트 기본값은 3307이다. 바꿀 때는 `.env`의 DB_PORT만 고치면 compose와 접속 주소에 함께 반영된다.
+DB 접속 정보는 DB_URL 대신 DB_HOST와 DB_PORT로 받는다. 기존 `.env`에 DB_URL만 있으면 그 값은 무시되고 기본 로컬 DB(127.0.0.1:3307)에 붙으므로, 다른 DB를 쓰던 경우 DB_HOST와 DB_PORT로 옮긴다.
 `JWT_SECRET`은 JWT 서명 비밀키로 32바이트 이상이어야 하며 prod에서는 반드시 주입한다.
 local에서 `JWT_SECRET`을 지정하지 않으면 개발용 기본값을 사용하므로 배포 환경에 재사용하지 않는다.
 `JWT_ACCESS_TOKEN_EXPIRATION`은 Access Token 유효 시간이며 기본값은 `30m`이다.

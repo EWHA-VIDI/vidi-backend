@@ -33,17 +33,17 @@ FE Nginx는 SPA fallback과 `/api/` 프록시, Docker DNS의 백엔드 주소 �
 
 | 위치           | 값과 용도                                                                                        |
 | -------------- | ------------------------------------------------------------------------------------------------ |
-| BE 실행 환경   | SPRING_PROFILES_ACTIVE=prod, DB_URL, DB_USERNAME, DB_PASSWORD, JWT_SECRET, JWT_ACCESS_TOKEN_EXPIRATION, CORS_ALLOWED_ORIGINS |
+| BE 실행 환경   | SPRING_PROFILES_ACTIVE=prod, DB_HOST, DB_USERNAME, DB_PASSWORD, JWT_SECRET, JWT_ACCESS_TOKEN_EXPIRATION, CORS_ALLOWED_ORIGINS |
 | FE 빌드 공개값 | VITE_API_BASE_URL=/api                                                                           |
 | 배포 설정     | org secret AWS_ACCOUNT_ID (배포할 AWS 계정 ID), production Environment(배포 브랜치 main)          |
 
 로컬 DB 값은 `.env.example`을 참고하고 실제 비밀값은 커밋하지 않는다.
 CORS_ALLOWED_ORIGINS에는 브라우저에서 접속하는 배포 FE 주소를 `https://`까지 포함해 넣고, 여러 개면 쉼표로 구분한다.
 같은 origin의 Nginx `/api/` 프록시로 연결해도 비워 두지 않는다. TLS가 프록시에서 끝나 BE는 요청을 http로 받으므로, 비워 두면 POST 같은 요청이 403으로 거부된다.
-운영 DB 값과 비밀값은 SSM Parameter Store `/vidi/prod/backend/<이름>`에 SecureString으로 두고, 배포할 때 서버가 읽어 주입한다. SPRING_PROFILES_ACTIVE=prod는 서버 compose 파일이 넣는다.
-배포할 때 그 커밋 `.env.example`의 키(`# 로컬 전용` 아래 제외)가 Parameter Store에 하나라도 없으면 배포 전에 멈춘다. 새 환경변수는 `.env.example`과 Parameter Store에 함께 추가한다. `scripts/prod-env-keys.sh`가 없는 커밋으로는 롤백할 수 없다.
+운영 비밀값과 앱 설정은 SSM Parameter Store `/vidi/prod/backend/<이름>`에 SecureString으로 둔다. DB_HOST처럼 인프라가 만든 값은 vidi-infra Terraform이 `/vidi/prod/infra/<이름>`에 자동으로 넣는다. 배포할 때 서버가 두 경로를 합쳐 주입하고, 같은 키가 양쪽에 있으면 배포를 멈춘다. SPRING_PROFILES_ACTIVE=prod는 서버 compose 파일이 넣는다.
+배포할 때 그 커밋 `.env.example`의 키(`# 로컬 전용` 아래 제외)가 Parameter Store에 하나라도 없으면 배포 전에 멈춘다. 새 환경변수는 `.env.example`과 Parameter Store에 함께 추가한다. `scripts/prod-env-keys.sh`가 없는 커밋으로는 롤백할 수 없다. DB_HOST로 바꾸기 전 커밋(DB_URL을 요구)으로 수동 롤백하려면 먼저 `/vidi/prod/backend/DB_URL`을 등록하고, 롤백이 끝나면 지운다.
 운영 키 목록은 `scripts/prod-env-keys.sh`가 출력하고, 배포 workflow와 CI 검사(`scripts/check-env-example.sh`)가 함께 쓴다. CI 검사는 yml과 `@Value`에서 쓰는 환경변수가 이 목록에 있는지 본다. Spring 이름 변환 바인딩으로만 들어오는 값은 직접 추가한다.
-운영 DB_URL에는 `sslMode=VERIFY_IDENTITY`와 UTC 세션 설정을 넣고, 호스트는 RDS 엔드포인트 주소 그대로 쓴다. `sslMode`를 빼면 드라이버 기본값(`PREFERRED`)이라 인증서를 검증하지 않는다. 서울 리전 RDS 루트 CA는 이미지에 들어 있다(`docker/rds-ca/`). 다른 리전으로 옮기면 그 리전 묶음으로 바꾼다.
+운영 DB 접속 주소는 `application-prod.yml`이 DB_HOST로 조립하며 `sslMode=VERIFY_IDENTITY`와 UTC 세션 설정을 넣는다. 호스트는 RDS 엔드포인트 주소 그대로라 인증서 이름과 맞는다. `sslMode`를 빼면 드라이버 기본값(`PREFERRED`)이라 인증서를 검증하지 않는다. 서울 리전 RDS 루트 CA는 이미지에 들어 있다(`docker/rds-ca/`). 다른 리전으로 옮기면 그 리전 묶음으로 바꾼다.
 FE의 VITE 환경변수와 Docker build argument에 서버 비밀값을 넣지 않는다.
 
 ## 배포 흐름
