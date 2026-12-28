@@ -2,3 +2,6 @@
 !build/
 !build/libs/
 !build/libs/vidi-backend.jar
+!docker/
+!docker/rds-ca/
+!docker/rds-ca/*.pem
