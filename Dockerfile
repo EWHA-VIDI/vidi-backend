@@ -5,8 +5,9 @@ WORKDIR /app
 COPY docker/rds-ca/ap-northeast-2-bundle.pem /tmp/rds-ca.pem
 RUN awk '/BEGIN CERTIFICATE/ { n++ } { print > ("/tmp/rds-ca-" n ".pem") }' /tmp/rds-ca.pem \
     && for f in /tmp/rds-ca-*.pem; do \
-         keytool -importcert -noprompt -cacerts -storepass changeit -alias "$(basename "$f" .pem)" -file "$f"; \
+         keytool -importcert -noprompt -cacerts -storepass changeit -alias "$(basename "$f" .pem)" -file "$f" || exit 1; \
        done \
+    && test "$(keytool -list -cacerts -storepass changeit | grep -c '^rds-ca-')" -eq 3 \
     && rm -f /tmp/rds-ca*.pem
 COPY --chown=10001:10001 build/libs/vidi-backend.jar app.jar
 USER 10001:10001
