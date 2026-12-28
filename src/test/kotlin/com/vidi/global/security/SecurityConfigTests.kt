@@ -155,7 +155,7 @@ class SecurityConfigTests
         ): ResultActions =
             andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(content().encoding(Charsets.UTF_8))
-                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.success").doesNotExist())
                 .andExpect(jsonPath("$.code").value(code))
                 .andExpect(jsonPath("$.message").value(message))
                 .andExpect(jsonPath("$.errors").isEmpty)
