@@ -20,7 +20,7 @@ used=$(
     match -ohE '[$][{][A-Z][A-Z0-9_]*' "${YML_FILES[@]}" || exit 1
     # Kotlin은 @Value 안만 본다. 여러 줄 @Value를 위해 줄을 합친다.
     find src/main/kotlin -name '*.kt' -print0 | xargs -0 cat | tr '\n' ' ' |
-      match -oE '@Value[(][[:space:]]*"[^"]*"' | match -oE '[{][A-Z][A-Z0-9_]*'
+      match -oE '@Value[(][[:space:]]*(value[[:space:]]*=[[:space:]]*)?"[^"]*"' | match -oE '[{][A-Z][A-Z0-9_]*'
   } | match -oE '[A-Z][A-Z0-9_]*$' | sort -u
 )
 
