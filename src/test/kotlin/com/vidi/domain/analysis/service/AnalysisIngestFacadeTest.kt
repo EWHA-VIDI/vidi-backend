@@ -18,6 +18,7 @@ import com.vidi.domain.product.entity.Topic
 import com.vidi.domain.review.entity.CandidateReview
 import com.vidi.domain.review.entity.CandidateReviewStatus
 import com.vidi.domain.youtube.dto.CollectedRows
+import com.vidi.domain.youtube.entity.ChannelAccount
 import com.vidi.domain.youtube.entity.Comment
 import com.vidi.global.error.BusinessException
 import io.kotest.assertions.throwables.shouldThrow
@@ -101,6 +102,18 @@ class AnalysisIngestFacadeTest
                 listOf(AnalysisResultFiles.COMMENT_A to "수정한 댓글", AnalysisResultFiles.COMMENT_B to "수정한 댓글")
             findAll<ClusterMember>().map { it.content }.toSet() shouldBe setOf("이 앰플 쓰고 좋아졌어요", "수정한 댓글")
             findAll<Product>().count { it.dictionaryId == "P9001" } shouldBe 1
+        }
+
+        @Test
+        fun `다시 수집할 때 채널 생성일을 받지 못하면 기존 값을 유지한다`() {
+            val topic = saveTopic()
+            ingest(AnalysisResultFiles(topicId = topic.id))
+            val channel = entityManager.find(ChannelAccount::class.java, AnalysisResultFiles.CHANNEL_A)
+
+            channel.refresh(null, 20, Instant.parse("2026-12-30T00:00:00Z"))
+
+            channel.channelPublishedAt shouldBe Instant.parse("2020-01-01T00:00:00Z")
+            channel.subscriberCount shouldBe 20
         }
 
         @Test

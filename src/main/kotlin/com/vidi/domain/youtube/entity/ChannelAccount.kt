@@ -43,13 +43,13 @@ class ChannelAccount(
     var collectedAt: Instant = collectedAt
         protected set
 
-    /** 다시 수집한 값으로 바꾼다. */
+    /** 다시 수집한 값으로 바꾼다. 생성일은 변하지 않으므로 이번에 받지 못했으면 기존 값을 둔다. */
     fun refresh(
         channelPublishedAt: Instant?,
         subscriberCount: Long?,
         collectedAt: Instant,
     ) {
-        this.channelPublishedAt = channelPublishedAt
+        this.channelPublishedAt = channelPublishedAt ?: this.channelPublishedAt
         this.subscriberCount = subscriberCount
         this.collectedAt = collectedAt
     }
