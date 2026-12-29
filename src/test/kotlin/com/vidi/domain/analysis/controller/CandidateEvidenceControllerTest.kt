@@ -183,6 +183,45 @@ class CandidateEvidenceControllerTest
         }
 
         @Test
+        fun `관련 법령은 댓글 수가 많은 유형부터 표현과 조항을 보여준다`() {
+            val id = forwarded()
+            comment(id, videoOne, "a", Duration.ofMinutes(1), "내돈내산 후기예요")
+            val first = comment(id, videoOne, "b", Duration.ofMinutes(2), "이거 쓰고 트러블이 싹 치료됐어요!")
+            comment(id, videoOne, "c", Duration.ofMinutes(3), "저도 트러블이 싹 치료됐어요")
+            val other = comment(id, videoTwo, "d", Duration.ofMinutes(4), "여드름이 없어졌어요")
+            comment(id, videoTwo, "e", Duration.ofMinutes(5), "피부과 치료 중이라 못 써요")
+
+            val body = body(id, "laws", investigator)
+
+            val matches = body["matches"].toList()
+            matches.map { it["type"].asString() to it["count"].asInt() } shouldContainExactly
+                listOf("의약품 오인 표현" to 3, "직접 구매 주장" to 1)
+            matches[0]["law"]["name"].asString() shouldBe "화장품법"
+            matches[0]["law"]["article"].asString() shouldBe "제13조 제1항 제1호"
+            matches[1]["law"]["article"].asString() shouldBe "제3조 제1항 제2호"
+            val expressions = matches[0]["expressions"].toList()
+            expressions.map { it["text"].asString() to it["commentId"].asString() } shouldContainExactly
+                listOf("트러블이 싹 치료됐어요" to first, "여드름이 없어졌어요" to other)
+            body["commonLaws"].toList().map { it["name"].asString() } shouldContainExactly
+                listOf("표시ㆍ광고의 공정화에 관한 법률", "추천ㆍ보증 등에 관한 표시ㆍ광고 심사지침")
+        }
+
+        @Test
+        fun `실제 표현은 5개까지만 보여주고 일치한 표현이 없으면 공통 법령만 보여준다`() {
+            val many = forwarded()
+            (1L..6L).forEach { comment(many, videoOne, "$it", Duration.ofMinutes(it), "여드름이 ${it}일 만에 사라졌어요") }
+            val none = forwarded()
+            comment(none, videoTwo, "a", Duration.ofMinutes(1), "촉촉해서 좋아요")
+
+            val match = body(many, "laws", investigator)["matches"][0]
+            match["count"].asInt() shouldBe 6
+            match["expressions"].size() shouldBe 5
+            val body = body(none, "laws", investigator)
+            body["matches"].size() shouldBe 0
+            body["commonLaws"].size() shouldBe 2
+        }
+
+        @Test
         fun `조사관은 전달된 후보만 보고 관리자는 적재가 끝난 후보를 모두 본다`() {
             val pending = cluster()
             persist(CandidateReview(clusterId = pending))
@@ -313,7 +352,7 @@ class CandidateEvidenceControllerTest
         ) = persist(ProductMention(commentId, product.id, method, primary))
 
         private companion object {
-            val TABS = listOf("comments", "timeline", "accounts")
+            val TABS = listOf("comments", "timeline", "accounts", "laws")
             val UPLOADED: Instant = Instant.parse("2026-11-01T00:00:00Z")
         }
     }

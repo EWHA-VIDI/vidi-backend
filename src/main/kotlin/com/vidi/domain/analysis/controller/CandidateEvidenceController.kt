@@ -2,9 +2,11 @@ package com.vidi.domain.analysis.controller
 
 import com.vidi.domain.analysis.dto.AccountEvidenceResponse
 import com.vidi.domain.analysis.dto.CommentEvidenceResponse
+import com.vidi.domain.analysis.dto.RelatedLawsResponse
 import com.vidi.domain.analysis.dto.TimelineEvidenceResponse
 import com.vidi.domain.analysis.service.CandidateEvidenceQueryService
 import com.vidi.domain.analysis.service.EvidenceViewer
+import com.vidi.domain.analysis.service.RelatedLawQueryService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.constraints.Max
@@ -28,6 +30,7 @@ private const val NOT_FOUND_DESCRIPTION =
 @PreAuthorize("hasAnyRole('ADMIN', 'INVESTIGATOR')")
 class CandidateEvidenceController(
     private val evidenceQueryService: CandidateEvidenceQueryService,
+    private val relatedLawQueryService: RelatedLawQueryService,
 ) {
     @GetMapping("/comments")
     @Operation(summary = "증거 댓글 조회", description = NOT_FOUND_DESCRIPTION)
@@ -69,6 +72,16 @@ class CandidateEvidenceController(
         val pageable = PageRequest.of(page, size)
         return evidenceQueryService.getAccounts(authentication.toViewer(), candidateId, pageable)
     }
+
+    @GetMapping("/laws")
+    @Operation(
+        summary = "관련 법령 조회",
+        description = "댓글의 관련 표현과 참고 조항이며 위법 여부를 판정하지 않는다. $NOT_FOUND_DESCRIPTION",
+    )
+    fun getRelatedLaws(
+        authentication: Authentication,
+        @PathVariable candidateId: Long,
+    ): RelatedLawsResponse = relatedLawQueryService.getRelatedLaws(authentication.toViewer(), candidateId)
 
     private fun Authentication.toViewer() =
         EvidenceViewer(memberId = name.toLong(), isAdmin = authorities.any { it.authority == "ROLE_ADMIN" })
