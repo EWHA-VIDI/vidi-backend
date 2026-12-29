@@ -72,17 +72,11 @@ class ClusterEvidenceQueryService(
     }
 
     private fun graph(comments: List<Comment>): ClusterGraphResponse {
-        val videos =
-            comments
-                .groupBy { it.video.videoId }
-                .map { (videoId, videoComments) ->
-                    val accountCount = videoComments.mapNotNull { it.authorChannelId }.toSet().size
-                    Triple(videoId, videoComments.first().video.title, accountCount)
-                }.sortedWith(compareByDescending<Triple<String, String, Int>> { it.third }.thenBy { it.first })
+        val videos = rankVideos(comments)
         return ClusterGraphResponse(
             videos =
-                videos.take(GRAPH_VIDEO_LIMIT).mapIndexed { index, (videoId, title, accountCount) ->
-                    GraphVideoResponse("V${index + 1}", videoId, title, accountCount)
+                videos.take(GRAPH_VIDEO_LIMIT).map {
+                    GraphVideoResponse(it.label, it.video.videoId, it.video.title, it.accountCount)
                 },
             moreVideoCount = (videos.size - GRAPH_VIDEO_LIMIT).coerceAtLeast(0),
         )
