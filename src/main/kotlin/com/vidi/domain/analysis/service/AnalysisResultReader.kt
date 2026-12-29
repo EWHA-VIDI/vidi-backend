@@ -77,6 +77,8 @@ class AnalysisResultReader(
         require(evidenceIds.size == candidate.commentIds.size && evidenceIds.toSet() == candidate.commentIds.toSet()) {
             "후보와 댓글이 다른 증거 파일: ${candidate.evidenceFile}"
         }
+        val lawCommentIds = evidence.laws.matches.flatMap { match -> match.expressions.map { it.commentId } }
+        require(evidenceIds.containsAll(lawCommentIds)) { "후보에 없는 댓글의 법령 표현: ${candidate.evidenceFile}" }
         return evidence
     }
 

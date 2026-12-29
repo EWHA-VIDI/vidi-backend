@@ -97,6 +97,13 @@ class AnalysisResultReaderTest {
     }
 
     @Test
+    fun `법령 표현의 댓글이 후보에 없으면 거부한다`() {
+        val mismatched = AnalysisResultFiles(defect = AnalysisResultFiles.Defect.OTHER_LAW_COMMENT)
+
+        shouldThrow<IllegalArgumentException> { read(mismatched.objects) }.message.orEmpty() shouldContain "법령 표현"
+    }
+
+    @Test
     fun `후보 댓글이 이번 실행의 수집 행에 없으면 거부한다`() {
         val missing = AnalysisResultFiles(defect = AnalysisResultFiles.Defect.MISSING_ROW)
 

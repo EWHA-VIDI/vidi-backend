@@ -92,11 +92,12 @@ class AnalysisResultFiles(
            {"accountLabel":"계정 B","accountAgeDays":null,"commentCount":1,"videoCount":1}],
          "laws":{"matches":[{"type":"의약품 오인 표현","count":2,
              "law":{"name":"화장품법","article":"제13조","summary":"요약","url":"https://example.com"},
-             "expressions":[{"text":"좋아졌어요","commentId":"$COMMENT_A"}]}],"commonLaws":[]}}
+             "expressions":[{"text":"좋아졌어요",
+               "commentId":"${if (defect == Defect.OTHER_LAW_COMMENT) CHANNEL_B else COMMENT_A}"}]}],"commonLaws":[]}}
         """.trimIndent()
 
     /** 체크섬은 맞지만 내용이 서로 어긋난 결과. */
-    enum class Defect { DUPLICATE_KEY, OTHER_COMMENT, OTHER_PRODUCT, MISSING_ROW }
+    enum class Defect { DUPLICATE_KEY, OTHER_COMMENT, OTHER_PRODUCT, OTHER_LAW_COMMENT, MISSING_ROW }
 
     companion object {
         const val VIDEO = "test-video1"
