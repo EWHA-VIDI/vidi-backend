@@ -4,7 +4,9 @@ import com.vidi.domain.investigation.entity.CandidateInvestigation
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
+import java.time.Instant
 
 interface CandidateInvestigationRepository : JpaRepository<CandidateInvestigation, Long> {
     /**
@@ -46,8 +48,32 @@ interface CandidateInvestigationRepository : JpaRepository<CandidateInvestigatio
         pageable: Pageable,
     ): Page<ForwardedCandidate>
 
-    fun findFirstByInvestigatorIdAndReviewIdAndResultIsNotNullOrderByIdDesc(
+    fun findByInvestigatorIdAndReviewIdAndResultIsNotNull(
         investigatorId: Long,
         reviewId: Long,
     ): CandidateInvestigation?
+
+    /**
+     * 조사 결과를 한 문장으로 추가하거나 덮어쓴다. 같은 행의 피드백은 건드리지 않는다.
+     *
+     * 조회한 뒤 저장하면 첫 저장 요청이 동시에 두 번 올 때 하나가 유니크 제약에 걸려 실패한다.
+     * Auditing을 거치지 않으므로 시각을 직접 받는다.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(
+        value = """
+            insert into candidate_investigation
+                (investigator_id, review_id, result, reason, created_at, updated_at)
+            values (:investigatorId, :reviewId, :result, :reason, :savedAt, :savedAt) as new
+            on duplicate key update result = new.result, reason = new.reason, updated_at = new.updated_at
+        """,
+        nativeQuery = true,
+    )
+    fun upsertResult(
+        investigatorId: Long,
+        reviewId: Long,
+        result: String,
+        reason: String,
+        savedAt: Instant,
+    )
 }

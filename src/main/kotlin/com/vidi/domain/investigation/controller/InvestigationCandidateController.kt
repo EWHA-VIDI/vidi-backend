@@ -2,11 +2,15 @@ package com.vidi.domain.investigation.controller
 
 import com.vidi.domain.investigation.dto.InvestigationCandidateDetailResponse
 import com.vidi.domain.investigation.dto.InvestigationCandidateSummaryResponse
+import com.vidi.domain.investigation.dto.InvestigationSaveRequest
+import com.vidi.domain.investigation.dto.InvestigationSaveResponse
 import com.vidi.domain.investigation.entity.InvestigationStatus
 import com.vidi.domain.investigation.service.InvestigationCandidateQueryService
+import com.vidi.domain.investigation.service.InvestigationCommandService
 import com.vidi.global.response.PageResponse
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
+import jakarta.validation.Valid
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import org.springframework.data.domain.PageRequest
@@ -14,6 +18,8 @@ import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
@@ -26,6 +32,7 @@ private const val MAX_PAGE_SIZE = 100L
 @PreAuthorize("hasRole('INVESTIGATOR')")
 class InvestigationCandidateController(
     private val candidateQueryService: InvestigationCandidateQueryService,
+    private val investigationCommandService: InvestigationCommandService,
 ) {
     @GetMapping
     @Operation(
@@ -54,4 +61,23 @@ class InvestigationCandidateController(
         @AuthenticationPrincipal memberId: String,
         @PathVariable candidateId: Long,
     ): InvestigationCandidateDetailResponse = candidateQueryService.getCandidate(memberId.toLong(), candidateId)
+
+    @PutMapping("/{candidateId}/investigation")
+    @Operation(
+        summary = "조사 결과 저장·수정",
+        description =
+            "본인 조사 결과를 저장하고, 이미 있으면 덮어쓴다. " +
+                "없는 후보와 전달되지 않은 후보는 모두 NOT_FOUND로 응답한다.",
+    )
+    fun saveInvestigation(
+        @AuthenticationPrincipal memberId: String,
+        @PathVariable candidateId: Long,
+        @RequestBody @Valid request: InvestigationSaveRequest,
+    ): InvestigationSaveResponse =
+        investigationCommandService.save(
+            investigatorId = memberId.toLong(),
+            candidateId = candidateId,
+            result = checkNotNull(request.result),
+            reason = checkNotNull(request.reason),
+        )
 }

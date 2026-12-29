@@ -22,6 +22,7 @@ class CandidateInvestigation(
     reviewId: Long,
     feedback: String? = null,
     result: InvestigationResult? = null,
+    reason: String? = null,
 ) : BaseTimeEntity() {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -45,5 +46,9 @@ class CandidateInvestigation(
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "result", length = 20)
     var result: InvestigationResult? = result
+        protected set
+
+    @Column(name = "reason", columnDefinition = "TEXT")
+    var reason: String? = reason
         protected set
 }

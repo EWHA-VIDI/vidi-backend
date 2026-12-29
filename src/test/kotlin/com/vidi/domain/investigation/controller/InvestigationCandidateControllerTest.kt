@@ -25,13 +25,16 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.http.MediaType
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContextImpl
 import org.springframework.security.web.context.RequestAttributeSecurityContextRepository
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.transaction.annotation.Transactional
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
@@ -167,10 +170,19 @@ class InvestigationCandidateControllerTest
         fun `상세의 조사 결과는 본인 것만 보인다`() {
             val cluster = cluster()
             val review = review(cluster, CandidateReviewStatus.FORWARD, FORWARDED)
-            persist(CandidateInvestigation(investigatorB.id, review.id, result = InvestigationResult.SUSPECTED))
+            persist(
+                CandidateInvestigation(
+                    investigatorB.id,
+                    review.id,
+                    result = InvestigationResult.SUSPECTED,
+                    reason = "같은 문장 틀이 반복됨",
+                ),
+            )
 
             body("$BASE_PATH/${cluster.id}", investigatorA)["investigation"].isNull shouldBe true
-            body("$BASE_PATH/${cluster.id}", investigatorB)["investigation"]["result"].asString() shouldBe "SUSPECTED"
+            val investigation = body("$BASE_PATH/${cluster.id}", investigatorB)["investigation"]
+            investigation["result"].asString() shouldBe "SUSPECTED"
+            investigation["reason"].asString() shouldBe "같은 문장 틀이 반복됨"
         }
 
         @Test
@@ -203,6 +215,108 @@ class InvestigationCandidateControllerTest
                 body["errors"][0]["field"].asString() shouldBe param.first
             }
         }
+
+        @Test
+        fun `조사 결과를 저장하면 완료가 되고 수정해도 한 건만 남아 완료를 유지한다`() {
+            val cluster = cluster()
+            val review = review(cluster, CandidateReviewStatus.FORWARD, FORWARDED)
+
+            val saved = save(cluster.id, investigatorA, SAVE_BODY)
+            saved.first shouldBe 200
+            saved.second["candidateId"].asLong() shouldBe cluster.id
+            saved.second["result"].asString() shouldBe "SUSPECTED"
+            saved.second["reason"].asString() shouldBe "같은 문장 틀이 반복됨"
+            ids(investigatorA, setOf(cluster.id), "DONE") shouldContainExactly listOf(cluster.id)
+
+            val updated = save(cluster.id, investigatorA, """{"result":"HOLD","reason":"추가 확인 필요"}""")
+            updated.first shouldBe 200
+            ids(investigatorA, setOf(cluster.id), "DONE") shouldContainExactly listOf(cluster.id)
+            val investigation = body("$BASE_PATH/${cluster.id}", investigatorA)["investigation"]
+            investigation["result"].asString() shouldBe "HOLD"
+            investigation["reason"].asString() shouldBe "추가 확인 필요"
+            investigation["savedAt"].asString() shouldBe updated.second["savedAt"].asString()
+            investigations(review).size shouldBe 1
+        }
+
+        @Test
+        fun `조사 결과는 조사관마다 따로 저장된다`() {
+            val cluster = cluster()
+            review(cluster, CandidateReviewStatus.FORWARD, FORWARDED)
+            save(cluster.id, investigatorA, SAVE_BODY)
+
+            body("$BASE_PATH/${cluster.id}", investigatorB)["investigation"].isNull shouldBe true
+            ids(investigatorB, setOf(cluster.id), "IN_PROGRESS") shouldContainExactly listOf(cluster.id)
+
+            save(cluster.id, investigatorB, """{"result":"NOT_AD","reason":"일반 후기로 보임"}""")
+            val ofA = body("$BASE_PATH/${cluster.id}", investigatorA)["investigation"]
+            ofA["result"].asString() shouldBe "SUSPECTED"
+        }
+
+        @Test
+        fun `결과를 저장해도 먼저 남긴 피드백은 그대로다`() {
+            val cluster = cluster()
+            val review = review(cluster, CandidateReviewStatus.FORWARD, FORWARDED)
+            persist(CandidateInvestigation(investigatorA.id, review.id, feedback = "시간 신호 재확인 요청"))
+
+            save(cluster.id, investigatorA, SAVE_BODY).first shouldBe 200
+
+            val investigation = investigations(review).single()
+            investigation.feedback shouldBe "시간 신호 재확인 요청"
+            investigation.result shouldBe InvestigationResult.SUSPECTED
+        }
+
+        @Test
+        fun `판단 결과나 근거가 올바르지 않으면 400이고 저장하지 않는다`() {
+            val cluster = cluster()
+            val review = review(cluster, CandidateReviewStatus.FORWARD, FORWARDED)
+
+            listOf(
+                """{"reason":"근거"}""" to "result",
+                """{"result":"HOLD"}""" to "reason",
+                """{"result":"HOLD","reason":"  "}""" to "reason",
+                """{"result":"HOLD","reason":"${"가".repeat(1001)}"}""" to "reason",
+            ).forEach { (content, field) ->
+                val (status, body) = save(cluster.id, investigatorA, content)
+                status shouldBe 400
+                body["code"].asString() shouldBe "INVALID_INPUT"
+                body["errors"].toList().map { it["field"].asString() } shouldContainExactly listOf(field)
+            }
+            save(cluster.id, investigatorA, """{"result":"GUILTY","reason":"근거"}""").first shouldBe 400
+            investigations(review).size shouldBe 0
+            save(cluster.id, investigatorA, """{"result":"HOLD","reason":"${"가".repeat(1000)}"}""").first shouldBe 200
+        }
+
+        @Test
+        fun `전달되지 않은 후보에는 저장할 수 없고 관리자는 403 토큰이 없으면 401이다`() {
+            val pending = cluster()
+            val forwarded = cluster()
+            persist(CandidateReview(clusterId = pending.id))
+            val review = review(forwarded, CandidateReviewStatus.FORWARD, FORWARDED)
+
+            save(pending.id, investigatorA, SAVE_BODY).first shouldBe 404
+            save(Long.MAX_VALUE, investigatorA, SAVE_BODY).first shouldBe 404
+            save(forwarded.id, admin, SAVE_BODY).first shouldBe 403
+            save(forwarded.id, null, SAVE_BODY).first shouldBe 401
+            investigations(review).size shouldBe 0
+        }
+
+        private fun investigations(review: CandidateReview): List<CandidateInvestigation> =
+            entityManager
+                .createQuery(
+                    "select i from CandidateInvestigation i where i.reviewId = :reviewId",
+                    CandidateInvestigation::class.java,
+                ).setParameter("reviewId", review.id)
+                .resultList
+
+        private fun save(
+            candidateId: Long,
+            member: Member?,
+            content: String,
+        ): Pair<Int, JsonNode> =
+            perform(
+                put("$BASE_PATH/$candidateId/investigation").contentType(MediaType.APPLICATION_JSON).content(content),
+                member,
+            )
 
         private fun ids(
             member: Member,
@@ -237,10 +351,17 @@ class InvestigationCandidateControllerTest
             member: Member?,
             vararg params: Pair<String, String>,
         ): Pair<Int, JsonNode> {
-            entityManager.flush()
-            entityManager.clear()
             val builder = get(path)
             params.forEach { (name, value) -> builder.param(name, value) }
+            return perform(builder, member)
+        }
+
+        private fun perform(
+            builder: MockHttpServletRequestBuilder,
+            member: Member?,
+        ): Pair<Int, JsonNode> {
+            entityManager.flush()
+            entityManager.clear()
             if (member != null) {
                 val authorities = listOf(SimpleGrantedAuthority("ROLE_${member.role}"))
                 val token =
@@ -312,6 +433,7 @@ class InvestigationCandidateControllerTest
 
         private companion object {
             const val BASE_PATH = "/api/investigator/candidates"
+            const val SAVE_BODY = """{"result":"SUSPECTED","reason":"같은 문장 틀이 반복됨"}"""
             val UPLOADED: Instant = Instant.parse("2026-11-01T00:00:00Z")
             val FORWARDED: Instant = Instant.parse("2026-11-04T15:30:00Z")
         }

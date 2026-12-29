@@ -78,7 +78,7 @@ class InvestigationCandidateQueryService(
             graph = evidence.graph,
             investigation =
                 candidateInvestigationRepository
-                    .findFirstByInvestigatorIdAndReviewIdAndResultIsNotNullOrderByIdDesc(investigatorId, review.id)
+                    .findByInvestigatorIdAndReviewIdAndResultIsNotNull(investigatorId, review.id)
                     ?.let(MyInvestigationResponse::from),
         )
     }

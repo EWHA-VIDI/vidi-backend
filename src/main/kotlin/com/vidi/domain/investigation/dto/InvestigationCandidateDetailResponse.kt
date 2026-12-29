@@ -35,12 +35,16 @@ data class SameProductClusterResponse(
 
 data class MyInvestigationResponse(
     val result: InvestigationResult,
+    @field:Schema(description = "판단 근거", example = "같은 문장 틀이 계정 6개에서 2시간 안에 반복됨")
+    val reason: String,
     @field:Schema(description = "마지막 저장 일시")
     val savedAt: Instant,
 ) {
     companion object {
         /** 결과를 저장하기 전이면 null이다. */
         fun from(investigation: CandidateInvestigation): MyInvestigationResponse? =
-            investigation.result?.let { MyInvestigationResponse(it, investigation.updatedAt) }
+            investigation.result?.let { result ->
+                MyInvestigationResponse(result, investigation.reason.orEmpty(), investigation.updatedAt)
+            }
     }
 }
