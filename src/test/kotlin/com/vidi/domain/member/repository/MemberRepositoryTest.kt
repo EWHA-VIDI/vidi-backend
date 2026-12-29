@@ -4,8 +4,10 @@ import com.vidi.domain.member.entity.Member
 import com.vidi.domain.member.entity.MemberRole
 import com.vidi.domain.member.entity.MemberStatus
 import com.vidi.support.MutableClock
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -13,6 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Primary
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -63,9 +66,20 @@ class MemberRepositoryTest
             found.updatedAt shouldBe UPDATED
         }
 
-        private fun member() =
+        @Test
+        fun `이미 가입한 이메일로 저장하면 유니크 제약으로 거부된다`() {
+            memberRepository.saveAndFlush(member())
+
+            val exception =
+                shouldThrow<DataIntegrityViolationException> {
+                    memberRepository.saveAndFlush(member(loginId = "investigator-other"))
+                }
+            exception.mostSpecificCause.message shouldContain "uk_member_email"
+        }
+
+        private fun member(loginId: String = "investigator-test") =
             Member(
-                loginId = "investigator-test",
+                loginId = loginId,
                 password = "{bcrypt}hash",
                 name = "조사관",
                 email = "investigator@example.com",

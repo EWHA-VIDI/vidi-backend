@@ -17,7 +17,8 @@ CREATE TABLE member (
     created_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (member_id),
-    UNIQUE KEY uk_member_login_id (login_id)
+    UNIQUE KEY uk_member_login_id (login_id),
+    UNIQUE KEY uk_member_email (email)
 );
 
 CREATE TABLE member_application (
@@ -185,6 +186,7 @@ CREATE TABLE candidate_review (
     updated_at   DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     processed_at DATETIME(6) NULL,
     PRIMARY KEY (review_id),
+    UNIQUE KEY uk_candidate_review_cluster_id (cluster_id),
     CONSTRAINT fk_candidate_review_processor FOREIGN KEY (processor_id) REFERENCES member (member_id),
     CONSTRAINT fk_candidate_review_cluster FOREIGN KEY (cluster_id) REFERENCES suspect_cluster (cluster_id)
 );
