@@ -3,6 +3,7 @@ package com.vidi.domain.analysis.service
 import com.vidi.domain.analysis.dto.AnalysisResult
 import com.vidi.domain.analysis.dto.Candidate
 import com.vidi.domain.analysis.dto.CandidateFile
+import com.vidi.domain.analysis.dto.EvidenceComment
 import com.vidi.domain.analysis.dto.EvidenceFile
 import com.vidi.domain.analysis.dto.ManifestFile
 import com.vidi.domain.analysis.dto.RunManifest
@@ -56,7 +57,8 @@ class AnalysisResultReader(
 
         val evidences = candidates.candidates.associate { it.candidateKey to readEvidence(files, runId, it) }
         // 집중 구간 길이는 실행에 하나만 저장한다.
-        require(evidences.values.distinctBy { it.timeline.earlyWindowHours }.size <= 1) { "집중 구간 길이가 섞인 결과: $runId" }
+        val windows = evidences.values.map { it.timeline.earlyWindowHours.stripTrailingZeros() }.toSet()
+        require(windows.size <= 1) { "집중 구간 길이가 섞인 결과: $runId" }
 
         return AnalysisResult(manifest = manifest, candidates = candidates, rows = rows, evidences = evidences)
     }
@@ -78,8 +80,12 @@ class AnalysisResultReader(
         require(evidence.signals.values.all { it.evidences.size == 1 }) {
             "근거 문장이 하나가 아닌 증거 파일: ${candidate.evidenceFile}"
         }
+        require(evidence.comments.all { it.hasValidExpressions() }) { "공통 표현 위치가 잘못된 증거 파일: ${candidate.evidenceFile}" }
         return evidence
     }
+
+    private fun EvidenceComment.hasValidExpressions(): Boolean =
+        commonExpressions.all { it.start >= 0 && it.start < it.end && it.end <= text.length }
 
     private fun verifiedContent(
         bucket: String,

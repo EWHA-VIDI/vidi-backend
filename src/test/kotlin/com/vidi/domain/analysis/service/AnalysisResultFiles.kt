@@ -82,7 +82,7 @@ class AnalysisResultFiles(
            "edges":[{"accountLabel":"계정 A","videoLabel":"V1","commentCount":1}]},
          "comments":[
            {"commentId":"$COMMENT_A","accountLabel":"계정 A","videoLabel":"V1","minutesAfterUpload":60,"similarity":0.86,
-            "text":"$commentText","commonExpressions":[{"start":0,"end":4},{"start":5,"end":7}]},
+            "text":"$commentText","commonExpressions":[{"start":0,"end":4},{"start":5,"end":${if (defect == Defect.EXPRESSION_OUT_OF_TEXT) 100 else 7}}]},
            {"commentId":"${if (defect == Defect.OTHER_COMMENT) CHANNEL_B else COMMENT_B}","accountLabel":"계정 B",
             "videoLabel":"V1","minutesAfterUpload":120,"similarity":null,"text":"$commentText","commonExpressions":[]}],
          "timeline":{"bucketHours":1,"buckets":[{"fromHour":1,"commentCount":1},{"fromHour":2,"commentCount":1}],
@@ -93,7 +93,14 @@ class AnalysisResultFiles(
         """.trimIndent()
 
     /** 체크섬은 맞지만 내용이 서로 어긋난 결과. */
-    enum class Defect { DUPLICATE_KEY, OTHER_COMMENT, OTHER_PRODUCT, MANY_SENTENCES, MISSING_ROW }
+    enum class Defect {
+        DUPLICATE_KEY,
+        OTHER_COMMENT,
+        OTHER_PRODUCT,
+        MANY_SENTENCES,
+        EXPRESSION_OUT_OF_TEXT,
+        MISSING_ROW,
+    }
 
     companion object {
         const val VIDEO = "test-video1"

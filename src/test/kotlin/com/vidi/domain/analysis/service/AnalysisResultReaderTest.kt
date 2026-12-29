@@ -1,6 +1,7 @@
 package com.vidi.domain.analysis.service
 
 import com.vidi.domain.analysis.entity.SourceKind
+import com.vidi.support.MutableClock
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -15,9 +16,7 @@ import software.amazon.awssdk.services.s3.model.GetObjectRequest
 import software.amazon.awssdk.services.s3.model.GetObjectResponse
 import tools.jackson.module.kotlin.jacksonMapperBuilder
 import java.math.BigDecimal
-import java.time.Clock
 import java.time.Instant
-import java.time.ZoneOffset
 import java.util.function.Consumer
 
 class AnalysisResultReaderTest {
@@ -105,6 +104,13 @@ class AnalysisResultReaderTest {
     }
 
     @Test
+    fun `공통 표현 위치가 원문을 벗어나면 거부한다`() {
+        val outOfText = AnalysisResultFiles(defect = AnalysisResultFiles.Defect.EXPRESSION_OUT_OF_TEXT)
+
+        shouldThrow<IllegalArgumentException> { read(outOfText.objects) }.message.orEmpty() shouldContain "공통 표현 위치"
+    }
+
+    @Test
     fun `후보 댓글이 이번 실행의 수집 행에 없으면 거부한다`() {
         val missing = AnalysisResultFiles(defect = AnalysisResultFiles.Defect.MISSING_ROW)
 
@@ -129,7 +135,7 @@ class AnalysisResultReaderTest {
                     ResponseBytes.fromByteArray(GetObjectResponse.builder().build(), body)
                 }
             }
-        val clock = Clock.fixed(now, ZoneOffset.UTC)
+        val clock = MutableClock(now)
         return AnalysisResultReader(s3Client, jacksonMapperBuilder().build(), clock)
     }
 }
