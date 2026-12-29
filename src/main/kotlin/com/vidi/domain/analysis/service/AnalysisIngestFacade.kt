@@ -8,9 +8,6 @@ import com.vidi.domain.youtube.service.YoutubeCommandService
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
-/**
- * 분석 결과를 여러 도메인에 한 트랜잭션으로 적재한다. 하나라도 실패하면 모두 되돌린다.
- */
 @Service
 class AnalysisIngestFacade(
     private val topicQueryService: TopicQueryService,

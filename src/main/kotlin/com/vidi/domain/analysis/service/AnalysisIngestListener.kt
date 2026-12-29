@@ -11,9 +11,6 @@ import java.net.URLDecoder
 
 /**
  * S3의 run-manifest.json 생성 알림을 SQS로 받아 분석 결과를 적재한다.
- *
- * 정상 종료하면 메시지가 삭제된다. 예외를 던지면 메시지가 남아 다시 처리되고, 계속 실패하면 DLQ로 간다.
- * 예외 로그는 Spring Cloud AWS가 남긴다.
  */
 @Component
 @ConditionalOnProperty(prefix = "vidi.ingest", name = ["enabled"], havingValue = "true")
