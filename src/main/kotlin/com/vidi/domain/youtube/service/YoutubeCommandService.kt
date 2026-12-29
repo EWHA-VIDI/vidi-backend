@@ -10,6 +10,7 @@ import com.vidi.domain.youtube.entity.Video
 import com.vidi.domain.youtube.repository.ChannelAccountRepository
 import com.vidi.domain.youtube.repository.CommentRepository
 import com.vidi.domain.youtube.repository.VideoRepository
+import jakarta.persistence.EntityManager
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -18,9 +19,12 @@ class YoutubeCommandService(
     private val channelAccountRepository: ChannelAccountRepository,
     private val videoRepository: VideoRepository,
     private val commentRepository: CommentRepository,
+    private val entityManager: EntityManager,
 ) {
     /**
      * 수집 데이터를 저장한다. 이미 있는 행은 더 늦게 수집한 값일 때만 바꾼다.
+     *
+     * 새 행은 persist로 넣는다. ID를 직접 정하는 엔티티라 save를 쓰면 행마다 조회가 한 번씩 더 나간다.
      */
     @Transactional
     fun saveCollected(
@@ -48,7 +52,7 @@ class YoutubeCommandService(
                 channel.refresh(row.publishedAt, row.subscriberCount, row.collectedAt)
             }
         }
-        channelAccountRepository.saveAll(created)
+        created.forEach(entityManager::persist)
     }
 
     private fun saveVideos(
@@ -74,7 +78,8 @@ class YoutubeCommandService(
                 video.refresh(row.title, row.commentCount, row.collectedAt)
             }
         }
-        return existing + videoRepository.saveAll(created).associateBy { it.videoId }
+        created.forEach(entityManager::persist)
+        return existing + created.associateBy { it.videoId }
     }
 
     private fun saveComments(
@@ -103,6 +108,6 @@ class YoutubeCommandService(
                 comment.refresh(row.text, likeCount, row.collectedAt)
             }
         }
-        commentRepository.saveAll(created)
+        created.forEach(entityManager::persist)
     }
 }
