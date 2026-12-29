@@ -10,6 +10,7 @@ import jakarta.persistence.Id
 import jakarta.persistence.Table
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
+import java.math.BigDecimal
 import java.time.Instant
 
 /**
@@ -28,6 +29,8 @@ class AnalysisRun(
     startedAt: Instant,
     finishedAt: Instant? = null,
     sourceRunId: String? = null,
+    sourceKind: SourceKind? = null,
+    earlyWindowHours: BigDecimal? = null,
     expiresAt: Instant? = null,
 ) {
     @Id
@@ -66,6 +69,16 @@ class AnalysisRun(
 
     @Column(name = "source_run_id", length = 20, unique = true)
     var sourceRunId: String? = sourceRunId
+        protected set
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "source_kind", length = 20)
+    var sourceKind: SourceKind? = sourceKind
+        protected set
+
+    @Column(name = "early_window_hours", precision = 5, scale = 2)
+    var earlyWindowHours: BigDecimal? = earlyWindowHours
         protected set
 
     @JdbcTypeCode(SqlTypes.TIMESTAMP)

@@ -27,9 +27,6 @@ class ClusterCommentCommandService(
                         cluster = cluster,
                         commentId = it.commentId,
                         similarity = it.similarity,
-                        accountLabel = it.accountLabel,
-                        videoLabel = it.videoLabel,
-                        minutesAfterUpload = it.minutesAfterUpload,
                         content = it.text,
                     )
                 },

@@ -16,7 +16,7 @@ import org.hibernate.type.SqlTypes
 import java.math.BigDecimal
 
 /**
- * 군집의 신호별 값과 점수 기여도, 기준 충족 여부, 수치 근거 문장.
+ * 군집의 신호별 값과 점수 기여도, 수치 근거 문장.
  */
 @Entity
 @Table(name = "cluster_signal")
@@ -25,7 +25,6 @@ class ClusterSignal(
     signalType: SignalType,
     signalValue: BigDecimal,
     contribution: BigDecimal? = null,
-    isMet: Boolean? = null,
     evidence: String? = null,
 ) {
     @Id
@@ -51,10 +50,6 @@ class ClusterSignal(
 
     @Column(name = "contribution", precision = 5, scale = 4)
     var contribution: BigDecimal? = contribution
-        protected set
-
-    @Column(name = "is_met")
-    var isMet: Boolean? = isMet
         protected set
 
     @Column(name = "evidence", length = 500)

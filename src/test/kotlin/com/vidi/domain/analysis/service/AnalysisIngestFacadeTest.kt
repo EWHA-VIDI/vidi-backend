@@ -6,15 +6,11 @@ import com.vidi.domain.analysis.dto.EvidenceFile
 import com.vidi.domain.analysis.dto.RunManifest
 import com.vidi.domain.analysis.entity.AnalysisRun
 import com.vidi.domain.analysis.entity.AnalysisRunStatus
-import com.vidi.domain.analysis.entity.ClusterAccount
-import com.vidi.domain.analysis.entity.ClusterLawExpression
-import com.vidi.domain.analysis.entity.ClusterLawMatch
 import com.vidi.domain.analysis.entity.ClusterMember
 import com.vidi.domain.analysis.entity.ClusterMemberExpression
 import com.vidi.domain.analysis.entity.ClusterSignal
-import com.vidi.domain.analysis.entity.ClusterTimeBucket
-import com.vidi.domain.analysis.entity.ClusterVideo
 import com.vidi.domain.analysis.entity.SignalType
+import com.vidi.domain.analysis.entity.SourceKind
 import com.vidi.domain.analysis.entity.SuspectCluster
 import com.vidi.domain.product.entity.Category
 import com.vidi.domain.product.entity.Product
@@ -74,29 +70,17 @@ class AnalysisIngestFacadeTest
         }
 
         @Test
-        fun `파이프라인이 계산한 증거를 다시 계산하지 않게 나눠 저장한다`() {
+        fun `다시 계산할 수 없는 증거와 공통 표현 위치를 저장한다`() {
             ingest(AnalysisResultFiles(topicId = saveTopic().id))
 
-            val cluster = clusterOf(findAll<AnalysisRun>().single { it.sourceRunId == RUN_ID })
-            cluster.earlyShare shouldBe BigDecimal("1.00")
-            val signal = findAll<ClusterSignal>().single { it.signalType == SignalType.TIME_SYNC }
-            (signal.isMet to signal.evidence) shouldBe (false to "24시간 안")
-            val member = findAll<ClusterMember>().single { it.commentId == AnalysisResultFiles.COMMENT_B }
-            listOf(member.accountLabel, member.videoLabel, member.minutesAfterUpload) shouldBe listOf("계정 B", "V1", 120)
+            val run = findAll<AnalysisRun>().single { it.sourceRunId == RUN_ID }
+            run.sourceKind shouldBe SourceKind.YOUTUBE
+            run.earlyWindowHours shouldBe BigDecimal("6.00")
+            findAll<ClusterSignal>().single { it.signalType == SignalType.TIME_SYNC }.evidence shouldBe "24시간 안"
             findAll<ClusterMemberExpression>().map {
                 Triple(it.clusterMember.commentId, it.startIndex, it.endIndex)
             } shouldContainExactlyInAnyOrder
                 listOf(Triple(AnalysisResultFiles.COMMENT_A, 0, 4), Triple(AnalysisResultFiles.COMMENT_A, 5, 7))
-            findAll<ClusterVideo>().map { Triple(it.videoId, it.label, it.accountCount) } shouldBe
-                listOf(Triple(AnalysisResultFiles.VIDEO, "V1", 2))
-            findAll<ClusterAccount>().map { it.label to it.accountAgeDays } shouldContainExactlyInAnyOrder
-                listOf("계정 A" to 2526, "계정 B" to null)
-            findAll<ClusterTimeBucket>().map { it.fromHour to it.commentCount } shouldContainExactlyInAnyOrder
-                listOf(1 to 1, 2 to 1)
-            findAll<ClusterLawMatch>().map { it.expressionType to it.commentCount } shouldBe
-                listOf("의약품 오인 표현" to 2)
-            findAll<ClusterLawExpression>().map { it.commentId to it.content } shouldBe
-                listOf(AnalysisResultFiles.COMMENT_A to "좋아졌어요")
         }
 
         @Test

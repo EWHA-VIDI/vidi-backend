@@ -1,6 +1,7 @@
 package com.vidi.domain.analysis.dto
 
 import com.vidi.domain.analysis.entity.SignalType
+import com.vidi.domain.analysis.entity.SourceKind
 import com.vidi.domain.youtube.dto.CollectedRows
 import java.math.BigDecimal
 import java.time.Instant
@@ -40,7 +41,7 @@ data class ManifestFile(
 data class CandidateFile(
     val schemaVersion: String,
     val runId: String,
-    val sourceKind: String,
+    val sourceKind: SourceKind,
     val targetVideoCount: Int,
     val targetCommentCount: Int,
     val candidates: List<Candidate>,
@@ -59,7 +60,7 @@ data class Candidate(
 )
 
 /**
- * 후보 하나의 증거 파일 가운데 저장하는 값. 형식은 vidi-data의 증거 JSON v1을 따른다.
+ * 후보 하나의 증거 파일 가운데 저장하는 값. 라벨과 집계는 저장한 댓글로 계산할 수 있어 읽지 않는다.
  */
 data class EvidenceFile(
     val schemaVersion: String,
@@ -67,36 +68,19 @@ data class EvidenceFile(
     val candidateKey: String,
     val productId: String,
     val signals: Map<String, EvidenceSignal>,
-    val graph: EvidenceGraph,
     val comments: List<EvidenceComment>,
     val timeline: EvidenceTimeline,
-    val accounts: List<EvidenceAccount>,
-    val laws: EvidenceLaws,
 )
 
 data class EvidenceSignal(
     val signalType: SignalType,
     val value: BigDecimal,
     val contribution: BigDecimal,
-    val met: Boolean,
     val evidences: List<String>,
-)
-
-data class EvidenceGraph(
-    val videos: List<EvidenceVideo>,
-)
-
-data class EvidenceVideo(
-    val label: String,
-    val videoId: String,
-    val accountCount: Int,
 )
 
 data class EvidenceComment(
     val commentId: String,
-    val accountLabel: String,
-    val videoLabel: String,
-    val minutesAfterUpload: Int,
     val similarity: BigDecimal?,
     val text: String,
     val commonExpressions: List<EvidenceTextRange>,
@@ -108,35 +92,6 @@ data class EvidenceTextRange(
 )
 
 data class EvidenceTimeline(
-    val bucketHours: Int,
-    val buckets: List<EvidenceTimeBucket>,
-    val earlyShare: BigDecimal?,
+    val earlyWindowHours: BigDecimal,
     val baselineEarlyShare: BigDecimal?,
-)
-
-data class EvidenceTimeBucket(
-    val fromHour: Int,
-    val commentCount: Int,
-)
-
-data class EvidenceAccount(
-    val accountLabel: String,
-    val accountAgeDays: Int?,
-    val commentCount: Int,
-    val videoCount: Int,
-)
-
-data class EvidenceLaws(
-    val matches: List<EvidenceLawMatch>,
-)
-
-data class EvidenceLawMatch(
-    val type: String,
-    val count: Int,
-    val expressions: List<EvidenceLawExpression>,
-)
-
-data class EvidenceLawExpression(
-    val text: String,
-    val commentId: String,
 )

@@ -1,5 +1,6 @@
 package com.vidi.domain.analysis.service
 
+import com.vidi.domain.analysis.entity.SourceKind
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -72,7 +73,7 @@ class AnalysisResultReaderTest {
         val exception = shouldThrow<IllegalArgumentException> { read(files.objects, afterExpiry) }
 
         exception.message.orEmpty() shouldContain "보관 기한"
-        read(synthetic.objects, afterExpiry).candidates.sourceKind shouldBe "synthetic"
+        read(synthetic.objects, afterExpiry).candidates.sourceKind shouldBe SourceKind.SYNTHETIC
     }
 
     @Test
@@ -97,10 +98,10 @@ class AnalysisResultReaderTest {
     }
 
     @Test
-    fun `법령 표현의 댓글이 후보에 없으면 거부한다`() {
-        val mismatched = AnalysisResultFiles(defect = AnalysisResultFiles.Defect.OTHER_LAW_COMMENT)
+    fun `신호 근거 문장이 하나가 아니면 거부한다`() {
+        val mismatched = AnalysisResultFiles(defect = AnalysisResultFiles.Defect.MANY_SENTENCES)
 
-        shouldThrow<IllegalArgumentException> { read(mismatched.objects) }.message.orEmpty() shouldContain "법령 표현"
+        shouldThrow<IllegalArgumentException> { read(mismatched.objects) }.message.orEmpty() shouldContain "근거 문장"
     }
 
     @Test

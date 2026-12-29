@@ -22,7 +22,6 @@ class AnalysisCommandService(
     private val suspectClusterRepository: SuspectClusterRepository,
     private val clusterSignalRepository: ClusterSignalRepository,
     private val clusterCommentCommandService: ClusterCommentCommandService,
-    private val clusterEvidenceCommandService: ClusterEvidenceCommandService,
 ) {
     /**
      * 분석 실행과 후보, 후보별 증거를 저장하고 후보 ID를 돌려준다.
@@ -46,13 +45,11 @@ class AnalysisCommandService(
                         accountCount = candidate.accountCount,
                         commentCount = candidate.commentCount,
                         videoCount = candidate.videoCount,
-                        earlyShare = evidence.timeline.earlyShare,
                         baselineEarlyShare = evidence.timeline.baselineEarlyShare,
                     ),
                 )
             clusterSignalRepository.saveAll(evidence.signals.values.map { newSignal(cluster, it) })
             clusterCommentCommandService.saveComments(cluster, evidence.comments)
-            clusterEvidenceCommandService.saveEvidence(cluster, evidence)
             cluster.id
         }
     }
@@ -66,8 +63,7 @@ class AnalysisCommandService(
             signalType = signal.signalType,
             signalValue = signal.value,
             contribution = signal.contribution,
-            isMet = signal.met,
-            evidence = signal.evidences.joinToString("\n"),
+            evidence = signal.evidences.single(),
         )
 
     private fun newRun(result: AnalysisResult): AnalysisRun =
@@ -79,6 +75,12 @@ class AnalysisCommandService(
             startedAt = startedAt(result.manifest.runId),
             finishedAt = result.manifest.generatedAt,
             sourceRunId = result.manifest.runId,
+            sourceKind = result.candidates.sourceKind,
+            earlyWindowHours =
+                result.evidences.values
+                    .firstOrNull()
+                    ?.timeline
+                    ?.earlyWindowHours,
             expiresAt = result.manifest.expiresAt,
         )
 

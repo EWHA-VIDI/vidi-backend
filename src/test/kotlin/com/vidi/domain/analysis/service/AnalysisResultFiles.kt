@@ -75,7 +75,7 @@ class AnalysisResultFiles(
         {"schemaVersion":"v1","runId":"$runId","candidateKey":"C001",
          "productId":"${if (defect == Defect.OTHER_PRODUCT) "P9002" else "P9001"}","productName":"테스트 앰플",
          "signals":{
-           "account":{"signalType":"CROSS_VIDEO","value":0.5,"contribution":0.2,"met":true,"evidences":["계정 2개"]},
+           "account":{"signalType":"CROSS_VIDEO","value":0.5,"contribution":0.2,"met":true,"evidences":[${if (defect == Defect.MANY_SENTENCES) "\"계정 2개\",\"영상 1개\"" else "\"계정 2개\""}]},
            "sentence":{"signalType":"TEXT_SIMILARITY","value":0.9,"contribution":0.4123,"met":true,"evidences":["유사도 0.9"]},
            "time":{"signalType":"TIME_SYNC","value":0.6,"contribution":0.2,"met":false,"evidences":["24시간 안"]}},
          "graph":{"videos":[{"label":"V1","videoId":"$VIDEO","title":"앰플 후기","accountCount":2}],
@@ -89,15 +89,11 @@ class AnalysisResultFiles(
            "earlyWindowHours":6,"earlyShare":1.0,"baselineEarlyShare":0.25},
          "accounts":[
            {"accountLabel":"계정 A","accountAgeDays":2526,"commentCount":1,"videoCount":1},
-           {"accountLabel":"계정 B","accountAgeDays":null,"commentCount":1,"videoCount":1}],
-         "laws":{"matches":[{"type":"의약품 오인 표현","count":2,
-             "law":{"name":"화장품법","article":"제13조","summary":"요약","url":"https://example.com"},
-             "expressions":[{"text":"좋아졌어요",
-               "commentId":"${if (defect == Defect.OTHER_LAW_COMMENT) CHANNEL_B else COMMENT_A}"}]}],"commonLaws":[]}}
+           {"accountLabel":"계정 B","accountAgeDays":null,"commentCount":1,"videoCount":1}]}
         """.trimIndent()
 
     /** 체크섬은 맞지만 내용이 서로 어긋난 결과. */
-    enum class Defect { DUPLICATE_KEY, OTHER_COMMENT, OTHER_PRODUCT, OTHER_LAW_COMMENT, MISSING_ROW }
+    enum class Defect { DUPLICATE_KEY, OTHER_COMMENT, OTHER_PRODUCT, MANY_SENTENCES, MISSING_ROW }
 
     companion object {
         const val VIDEO = "test-video1"

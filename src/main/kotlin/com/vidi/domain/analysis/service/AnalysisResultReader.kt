@@ -6,6 +6,7 @@ import com.vidi.domain.analysis.dto.CandidateFile
 import com.vidi.domain.analysis.dto.EvidenceFile
 import com.vidi.domain.analysis.dto.ManifestFile
 import com.vidi.domain.analysis.dto.RunManifest
+import com.vidi.domain.analysis.entity.SourceKind
 import com.vidi.domain.youtube.dto.CollectedRows
 import org.springframework.stereotype.Component
 import software.amazon.awssdk.services.s3.S3Client
@@ -42,7 +43,7 @@ class AnalysisResultReader(
         val rows = jsonMapper.readValue<CollectedRows>(files.getFile("rows.json"))
         requireSameRun("candidates.json", runId, candidates.schemaVersion, candidates.runId)
         requireSameRun("rows.json", runId, rows.schemaVersion, rows.runId)
-        require(candidates.sourceKind == SYNTHETIC || manifest.expiresAt > clock.instant()) {
+        require(candidates.sourceKind == SourceKind.SYNTHETIC || manifest.expiresAt > clock.instant()) {
             "보관 기한이 지난 결과: $runId"
         }
 
@@ -53,12 +54,11 @@ class AnalysisResultReader(
         val collected = rows.comments.map { it.commentId }.toSet()
         require(candidates.candidates.all { collected.containsAll(it.commentIds) }) { "rows.json에 없는 후보 댓글: $runId" }
 
-        return AnalysisResult(
-            manifest = manifest,
-            candidates = candidates,
-            rows = rows,
-            evidences = candidates.candidates.associate { it.candidateKey to readEvidence(files, runId, it) },
-        )
+        val evidences = candidates.candidates.associate { it.candidateKey to readEvidence(files, runId, it) }
+        // 집중 구간 길이는 실행에 하나만 저장한다.
+        require(evidences.values.distinctBy { it.timeline.earlyWindowHours }.size <= 1) { "집중 구간 길이가 섞인 결과: $runId" }
+
+        return AnalysisResult(manifest = manifest, candidates = candidates, rows = rows, evidences = evidences)
     }
 
     private fun readEvidence(
@@ -71,14 +71,13 @@ class AnalysisResultReader(
         require(evidence.candidateKey == candidate.candidateKey && evidence.productId == candidate.productId) {
             "다른 후보의 증거 파일: ${candidate.evidenceFile}"
         }
-        // 구간 폭은 저장하지 않으므로 1시간이 아니면 받지 않는다.
-        require(evidence.timeline.bucketHours == BUCKET_HOURS) { "시간대 폭이 다른 증거 파일: ${candidate.evidenceFile}" }
         val evidenceIds = evidence.comments.map { it.commentId }
         require(evidenceIds.size == candidate.commentIds.size && evidenceIds.toSet() == candidate.commentIds.toSet()) {
             "후보와 댓글이 다른 증거 파일: ${candidate.evidenceFile}"
         }
-        val lawCommentIds = evidence.laws.matches.flatMap { match -> match.expressions.map { it.commentId } }
-        require(evidenceIds.containsAll(lawCommentIds)) { "후보에 없는 댓글의 법령 표현: ${candidate.evidenceFile}" }
+        require(evidence.signals.values.all { it.evidences.size == 1 }) {
+            "근거 문장이 하나가 아닌 증거 파일: ${candidate.evidenceFile}"
+        }
         return evidence
     }
 
@@ -113,7 +112,5 @@ class AnalysisResultReader(
         private const val RESULT_DIR = "analysis/schema_v1"
         private const val SCHEMA_VERSION = "v1"
         private const val MANIFEST_KIND = "analysis"
-        private const val BUCKET_HOURS = 1
-        private const val SYNTHETIC = "synthetic"
     }
 }
