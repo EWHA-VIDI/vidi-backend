@@ -42,4 +42,15 @@ class ChannelAccount(
     @Column(name = "collected_at", nullable = false)
     var collectedAt: Instant = collectedAt
         protected set
+
+    /** 다시 수집한 값으로 바꾼다. */
+    fun refresh(
+        channelPublishedAt: Instant?,
+        subscriberCount: Long?,
+        collectedAt: Instant,
+    ) {
+        this.channelPublishedAt = channelPublishedAt
+        this.subscriberCount = subscriberCount
+        this.collectedAt = collectedAt
+    }
 }

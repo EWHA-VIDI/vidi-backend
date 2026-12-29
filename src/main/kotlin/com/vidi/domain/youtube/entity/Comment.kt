@@ -65,4 +65,15 @@ class Comment(
     @Column(name = "collected_at", nullable = false)
     var collectedAt: Instant = collectedAt
         protected set
+
+    /** 다시 수집한 값으로 바꾼다. */
+    fun refresh(
+        content: String,
+        likeCount: Int,
+        collectedAt: Instant,
+    ) {
+        this.content = content
+        this.likeCount = likeCount
+        this.collectedAt = collectedAt
+    }
 }

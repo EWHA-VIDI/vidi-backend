@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
     properties = [
         "spring.config.import=optional:file:.env[.properties]",
         "vidi.security.jwt.secret=test-only-jwt-secret-that-is-at-least-32-bytes",
+        "vidi.ingest.enabled=false",
     ],
 )
 @AutoConfigureMockMvc
