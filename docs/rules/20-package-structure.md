@@ -14,7 +14,7 @@
 | `member` | member, member_application |
 | `product` | category, topic, product, product_alias |
 | `youtube` | channel_account, video, comment |
-| `analysis` | analysis_run, suspect_cluster, cluster_member, cluster_signal, product_mention |
+| `analysis` | analysis_run, suspect_cluster, cluster_member, cluster_signal, product_mention, evidence_view_log |
 | `review` | candidate_review |
 | `investigation` | candidate_investigation |
 
