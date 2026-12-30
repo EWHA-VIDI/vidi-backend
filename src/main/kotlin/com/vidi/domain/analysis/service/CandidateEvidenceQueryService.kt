@@ -32,6 +32,7 @@ class CandidateEvidenceQueryService(
     private val productMentionRepository: ProductMentionRepository,
     private val commentQueryService: CommentQueryService,
     private val channelAccountQueryService: ChannelAccountQueryService,
+    private val relatedLawTable: RelatedLawTable,
 ) {
     fun getComments(
         viewer: EvidenceViewer,
@@ -58,6 +59,7 @@ class CandidateEvidenceQueryService(
                         similarity = null,
                         text = it.content,
                         commonExpressions = commonExpressions.getValue(it.commentId),
+                        lawExpressions = relatedLawTable.laws.findExpressions(it.content),
                     )
                 },
             page = pageable.pageNumber,

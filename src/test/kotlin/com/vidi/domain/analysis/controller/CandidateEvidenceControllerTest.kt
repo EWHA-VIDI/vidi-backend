@@ -202,8 +202,26 @@ class CandidateEvidenceControllerTest
             val expressions = matches[0]["expressions"].toList()
             expressions.map { it["text"].asString() to it["commentId"].asString() } shouldContainExactly
                 listOf("트러블이 싹 치료됐어요" to first, "여드름이 없어졌어요" to other)
-            body["commonLaws"].toList().map { it["name"].asString() } shouldContainExactly
-                listOf("표시ㆍ광고의 공정화에 관한 법률", "추천ㆍ보증 등에 관한 표시ㆍ광고 심사지침")
+            body["commonLaws"].toList().map { it["title"].asString() to it["name"].asString() } shouldContainExactly
+                listOf(
+                    "부당한 표시ㆍ광고 금지" to "표시ㆍ광고의 공정화에 관한 법률",
+                    "경제적 이해관계 공개" to "추천ㆍ보증 등에 관한 표시ㆍ광고 심사지침",
+                )
+
+            val comments = body(id, "comments", investigator)["content"].toList()
+            comments.map { comment ->
+                val text = comment["text"].asString()
+                comment["lawExpressions"].toList().map {
+                    text.substring(it["start"].asInt(), it["end"].asInt()) to it["type"].asString()
+                }
+            } shouldContainExactly
+                listOf(
+                    listOf("내돈내산" to "직접 구매 주장"),
+                    listOf("트러블이 싹 치료됐어요" to "의약품 오인 표현"),
+                    listOf("트러블이 싹 치료됐어요" to "의약품 오인 표현"),
+                    listOf("여드름이 없어졌어요" to "의약품 오인 표현"),
+                    emptyList(),
+                )
         }
 
         @Test

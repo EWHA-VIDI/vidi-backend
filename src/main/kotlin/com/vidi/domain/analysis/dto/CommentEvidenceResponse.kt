@@ -30,6 +30,8 @@ data class CommentEvidenceItemResponse(
     val text: String,
     @field:Schema(description = "다른 계정 댓글에도 똑같이 나온 표현의 위치. 앞에서부터 순서대로, 없으면 빈 배열")
     val commonExpressions: List<TextRangeResponse>,
+    @field:Schema(description = "관련 법령이 있는 표현의 위치. 앞에서부터 순서대로 겹치지 않게, 없으면 빈 배열")
+    val lawExpressions: List<LawExpressionRangeResponse>,
 )
 
 data class TextRangeResponse(
@@ -37,4 +39,13 @@ data class TextRangeResponse(
     val start: Int,
     @field:Schema(description = "끝 위치(이 위치의 글자는 포함하지 않는다)", example = "11")
     val end: Int,
+)
+
+data class LawExpressionRangeResponse(
+    @field:Schema(description = "시작 위치. text의 UTF-16 인덱스(JavaScript 문자열 인덱스)", example = "0")
+    val start: Int,
+    @field:Schema(description = "끝 위치(이 위치의 글자는 포함하지 않는다)", example = "12")
+    val end: Int,
+    @field:Schema(description = "표현 유형. 관련 법령 조회의 matches.type과 같은 값", example = "의약품 오인 표현")
+    val type: String,
 )

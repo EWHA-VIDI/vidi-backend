@@ -49,6 +49,31 @@ class RelatedLawTableTest {
         )
     }
 
+    @Test
+    fun `같은 표현이 여러 번 나와도 원문 위치를 모두 앞에서부터 알려주고 제외한 문장은 뺀다`() {
+        val text = "내돈내산! 피부과에서 여드름이 치료됐어요. 근데 이걸로 트러블 사라졌어요. 진짜 내돈내산이에요"
+
+        val found = laws.findExpressions(text)
+
+        found.map { text.substring(it.start, it.end) to it.type } shouldBe
+            listOf(
+                "내돈내산" to "직접 구매 주장",
+                "트러블 사라졌어요" to "의약품 오인 표현",
+                "내돈내산이에요" to "직접 구매 주장",
+            )
+        laws.findExpressions("촉촉해서 좋아요") shouldBe emptyList()
+    }
+
+    @Test
+    fun `두 유형의 표현이 겹치면 먼저 시작한 표현만 남긴다`() {
+        val law = laws.rules.first().law
+        val rules = listOf(RelatedLawRule("뒤", "나다라", null, law), RelatedLawRule("앞", "가나", null, law))
+        val overlapping = RelatedLaws(emptyList(), rules)
+
+        overlapping.findExpressions("가나다라").map { Triple(it.start, it.end, it.type) } shouldBe
+            listOf(Triple(0, 2, "앞"))
+    }
+
     private fun check(
         type: String,
         vararg cases: Pair<String, String?>,
