@@ -14,7 +14,7 @@ import org.hibernate.type.SqlTypes
 import java.time.Instant
 
 /**
- * 관리자의 후보 1차 검토.
+ * 관리자의 후보 1차 검토. 후보 하나에 검토는 하나만 있다.
  */
 @Entity
 @Table(name = "candidate_review")
@@ -31,7 +31,7 @@ class CandidateReview(
     var id: Long = 0L
         protected set
 
-    @Column(name = "cluster_id", nullable = false)
+    @Column(name = "cluster_id", nullable = false, unique = true)
     var clusterId: Long = clusterId
         protected set
 
