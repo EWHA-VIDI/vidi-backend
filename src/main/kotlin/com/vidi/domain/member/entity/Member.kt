@@ -46,7 +46,7 @@ class Member(
     var name: String = name
         protected set
 
-    @Column(name = "email", nullable = false, length = 100)
+    @Column(name = "email", nullable = false, length = 100, unique = true)
     var email: String = email
         protected set
 
