@@ -28,11 +28,12 @@ class ApplicationDocuments(
     }
 
     private fun validatePdf(bytes: ByteArray) {
-        val usable = try {
-            Loader.loadPDF(bytes).use { !it.isEncrypted && it.numberOfPages > 0 }
-        } catch (e: IOException) {
-            throw BusinessException(ErrorCode.INVALID_INPUT, cause = e)
-        }
+        val usable =
+            try {
+                Loader.loadPDF(bytes).use { !it.isEncrypted && it.numberOfPages > 0 }
+            } catch (e: IOException) {
+                throw BusinessException(ErrorCode.INVALID_INPUT, cause = e)
+            }
         if (!usable) throw BusinessException(ErrorCode.INVALID_INPUT)
     }
 

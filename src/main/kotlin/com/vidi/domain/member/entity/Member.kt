@@ -34,7 +34,7 @@ class Member(
     var id: Long = 0L
         protected set
 
-    @Column(name = "login_id", nullable = false, length = 50, unique = true)
+    @Column(name = "login_id", nullable = false, length = 100, unique = true)
     var loginId: String = loginId
         protected set
 
