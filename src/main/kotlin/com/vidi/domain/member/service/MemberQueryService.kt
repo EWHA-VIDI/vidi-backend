@@ -26,8 +26,10 @@ class MemberQueryService(
 
     fun access(id: Long): MemberAccess? =
         jdbc
-            .sql("SELECT role, status, SHA2(password, 256) AS credential_stamp FROM member WHERE member_id = ?")
-            .param(id)
+            .sql(
+                """SELECT role, status, SHA2(CONCAT(password, CHAR(58), access_revision), 256) AS credential_stamp
+                    FROM member WHERE member_id = ?""",
+            ).param(id)
             .query { row, _ ->
                 MemberAccess(id, row.getString("role"), row.getString("status"), row.getString("credential_stamp"))
             }.optional()

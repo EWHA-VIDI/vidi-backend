@@ -9,5 +9,6 @@ data class AccountStatusResponse(
     val rejectedAt: Instant?,
     val rejectReason: String?,
     val approvedAt: Instant?,
+    val suspendedAt: Instant?,
     val contact: String?,
 )
