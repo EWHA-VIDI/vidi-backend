@@ -54,7 +54,9 @@ class LoginSessions(
         request: HttpServletRequest,
         response: HttpServletResponse,
     ) {
-        if (verified(request) == null) return
+        val login = verified(request) ?: return
+        val target = request.getHeader("X-VIDI-Login")
+        if (target != null && target != login.subject) return
         request.getSession(false)?.invalidate()
         cookie(response, "VIDI_SESSION", "")
         cookie(response, "XSRF-TOKEN", "")

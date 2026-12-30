@@ -163,6 +163,15 @@ class SecurityConfigTests
                 .perform(post(refresh).session(session).header(header, csrf))
                 .andExpect(status().isOk)
                 .andExpect(jsonPath("$.accessToken").isString)
+            mockMvc
+                .perform(post(logout).session(session).header(header, csrf).header("X-VIDI-Login", "previous-login"))
+                .andExpect(status().isNoContent)
+                .andExpect(
+                    org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .header()
+                        .doesNotExist("Set-Cookie"),
+                )
+            mockMvc.perform(post("/api/auth/refresh").session(session).header(header, csrf)).andExpect(status().isOk)
             mockMvc.perform(post(logout).session(session).header(header, csrf)).andExpect(status().isNoContent)
             session.isInvalid shouldBe true
             mockMvc.perform(post(logout)).andExpect(status().isNoContent)
