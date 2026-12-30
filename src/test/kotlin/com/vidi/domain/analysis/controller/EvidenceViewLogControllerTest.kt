@@ -96,9 +96,32 @@ class EvidenceViewLogControllerTest
         }
 
         @Test
-        fun `다음 페이지를 넘기거나 증거를 보지 못한 요청은 기록하지 않는다`() {
-            val before = viewLogRepository.count()
+        fun `첫 페이지를 거치지 않고 다음 페이지로 바로 들어와도 한 번 기록한다`() {
             val id = forwarded().id
+            val open = { member: Member, page: String ->
+                listOf("comments", "accounts").forEach {
+                    request("/api/candidates/$id/evidence/$it", member, "page" to page).first shouldBe 200
+                }
+            }
+            val total = { search("candidateId" to "$id")["totalElements"].asLong() }
+
+            open(kim, "1")
+            total() shouldBe 2
+            open(kim, "2")
+            total() shouldBe 2
+            // 다른 사람의 기록이나 오래된 기록으로 대신하지 않는다.
+            open(lee, "1")
+            total() shouldBe 4
+            clock.now = VIEWED.plusSeconds(31 * 60)
+            open(kim, "1")
+            total() shouldBe 6
+        }
+
+        @Test
+        fun `이어서 다음 페이지를 넘기거나 증거를 보지 못한 요청은 기록하지 않는다`() {
+            val id = forwarded().id
+            listOf("comments", "accounts").forEach { request("/api/candidates/$id/evidence/$it", kim) }
+            val before = viewLogRepository.count()
             val hidden = cluster().id
 
             listOf("comments", "accounts").forEach {

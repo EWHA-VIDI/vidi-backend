@@ -27,7 +27,8 @@ private const val NOT_FOUND_DESCRIPTION =
 /**
  * 증거를 읽은 뒤 열람 기록을 남긴다. 기록에 실패하면 증거도 내려주지 않는다.
  *
- * 페이지가 있는 탭은 첫 페이지를 요청할 때만 남겨, 탭을 한 번 연 것을 한 건으로 센다.
+ * 페이지가 있는 탭은 첫 페이지를 요청할 때 남겨, 탭을 한 번 연 것을 한 건으로 센다.
+ * 첫 페이지를 거치지 않고 다음 페이지로 바로 들어오면 최근 열람 기록이 없을 때 남긴다.
  */
 @Tag(name = "증거 상세")
 @RestController
@@ -52,7 +53,7 @@ class CandidateEvidenceController(
     ): CommentEvidenceResponse {
         val viewer = authentication.toViewer()
         val response = evidenceQueryService.getComments(viewer, candidateId, PageRequest.of(page, size))
-        if (page == 0) viewLogCommandService.record(viewer.memberId, candidateId, EvidenceViewType.COMMENTS)
+        viewLogCommandService.recordPage(viewer.memberId, candidateId, EvidenceViewType.COMMENTS, page)
         return response
     }
 
@@ -83,7 +84,7 @@ class CandidateEvidenceController(
     ): AccountEvidenceResponse {
         val viewer = authentication.toViewer()
         val response = evidenceQueryService.getAccounts(viewer, candidateId, PageRequest.of(page, size))
-        if (page == 0) viewLogCommandService.record(viewer.memberId, candidateId, EvidenceViewType.ACCOUNTS)
+        viewLogCommandService.recordPage(viewer.memberId, candidateId, EvidenceViewType.ACCOUNTS, page)
         return response
     }
 
