@@ -23,4 +23,13 @@ class ReviewQueryService(
         candidateReviewRepository
             .findAllByClusterIdInAndStatus(clusterIds, CandidateReviewStatus.FORWARD)
             .mapTo(mutableSetOf()) { it.clusterId }
+
+    /** 상태와 관계없이 후보의 1차 검토. */
+    fun getReview(clusterId: Long): CandidateReview =
+        candidateReviewRepository.findByClusterId(clusterId)
+            ?: throw BusinessException(ErrorCode.NOT_FOUND, message = "review of candidate $clusterId not found")
+
+    /** 군집 ID별 1차 검토. */
+    fun getReviews(clusterIds: Collection<Long>): Map<Long, CandidateReview> =
+        candidateReviewRepository.findAllByClusterIdIn(clusterIds).associateBy { it.clusterId }
 }
