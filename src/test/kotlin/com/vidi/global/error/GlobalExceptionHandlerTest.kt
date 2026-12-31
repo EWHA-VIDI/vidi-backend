@@ -262,7 +262,7 @@ class GlobalExceptionHandlerTest
             errorCode: ErrorCode,
         ): ResultActions =
             andExpect(status().`is`(status))
-                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.success").doesNotExist())
                 .andExpect(jsonPath("$.code").value(errorCode.name))
                 .andExpect(jsonPath("$.message").value(errorCode.message))
 
