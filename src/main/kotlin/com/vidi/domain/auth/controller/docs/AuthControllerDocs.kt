@@ -84,14 +84,23 @@ XSRF-TOKEN 쿠키 값을 X-XSRF-TOKEN 헤더에 담아 보냅니다.
 ## 요청
 본문은 없습니다. 로그인 세션이 있으면 XSRF-TOKEN 쿠키 값을 X-XSRF-TOKEN 헤더에 담아 보냅니다.
 
+다른 탭에서 바뀐 세션을 보호하려면 화면에서 사용 중인 accessToken의 sub를 X-VIDI-Login에 보냅니다.
+
 ## 성공 시
 현재 세션과 두 쿠키를 폐기합니다. 해당 로그인에서 발급한 모든 accessToken은 즉시 사용할 수 없습니다.
+헤더가 현재 세션과 다르면 세션과 쿠키를 유지하고 204를 반환합니다.
 이미 세션이 없는 경우에도 204를 반환합니다. 응답 본문은 없습니다.
 
 ## 오류
 - 403 FORBIDDEN — 세션이 있는데 CSRF 헤더가 없거나 일치하지 않습니다. 세션은 유지됩니다.
 """,
         parameters = [
+            Parameter(
+                name = "X-VIDI-Login",
+                `in` = ParameterIn.HEADER,
+                description = "로그아웃을 요청한 탭의 로그인 식별자(accessToken의 sub)",
+                schema = Schema(type = "string"),
+            ),
             Parameter(
                 name = "VIDI_SESSION",
                 `in` = ParameterIn.COOKIE,
