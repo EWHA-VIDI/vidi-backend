@@ -71,7 +71,9 @@ class ReviewControllerTest
         fun `이미 처리된 후보를 다시 처리하면 409이고 기존 결정이 남는다`() {
             val cluster = fixture.cluster()
             val review = fixture.pending(cluster)
-            process(cluster.id, """{"decision":"EXCLUDE","comment":"처음 의견"}""").first shouldBe 200
+            val first = process(cluster.id, """{"decision":"EXCLUDE","comment":"처음 의견"}""")
+            first.first shouldBe 200
+            first.second["reviewStatus"].asString() shouldBe "EXCLUDED"
 
             val (status, body) = process(cluster.id, """{"decision":"FORWARD","comment":"나중 의견"}""")
 
@@ -100,7 +102,9 @@ class ReviewControllerTest
                 body["code"].asString() shouldBe "INVALID_INPUT"
                 body["errors"][0]["field"].asString() shouldBe field
             }
-            process(cluster.id, """{"decision":"HOLD","comment":"의견"}""").first shouldBe 400
+            listOf("\"HOLD\"", "1", "\"1\"").forEach { decision ->
+                process(cluster.id, """{"decision":$decision,"comment":"의견"}""").first shouldBe 400
+            }
             reload(review).status shouldBe CandidateReviewStatus.PENDING
         }
 
