@@ -41,7 +41,8 @@ class MyAccountQueryService(
         jdbc
             .sql(
                 """
-                SELECT m.status, m.organization, a.created_at, a.reject_reason, a.processed_at, a.status AS decision
+                SELECT m.status, m.organization, a.created_at, a.reject_reason, a.processed_at, a.status AS decision,
+                       a.document_name
                 FROM member m LEFT JOIN member_application a ON a.application_id=(
                   SELECT MAX(application_id) FROM member_application WHERE investigator_id=m.member_id
                 ) WHERE m.member_id=?
@@ -59,6 +60,7 @@ class MyAccountQueryService(
                     row.getString("reject_reason").takeIf { rejected },
                     processed.takeIf { row.getString("decision") == "APPROVED" },
                     contact.takeIf { status == "SUSPENDED" && it.isNotBlank() },
+                    row.getString("document_name"),
                 )
             }.optional()
             .orElseThrow { BusinessException(ErrorCode.NOT_FOUND) }

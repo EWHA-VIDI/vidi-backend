@@ -10,4 +10,5 @@ data class AccountStatusResponse(
     val rejectReason: String?,
     val approvedAt: Instant?,
     val contact: String?,
+    val documentName: String?,
 )
