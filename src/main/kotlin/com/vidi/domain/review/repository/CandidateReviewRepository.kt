@@ -15,7 +15,5 @@ interface CandidateReviewRepository : JpaRepository<CandidateReview, Long> {
         status: CandidateReviewStatus,
     ): List<CandidateReview>
 
-    fun findByClusterId(clusterId: Long): CandidateReview?
-
     fun findAllByClusterIdIn(clusterIds: Collection<Long>): List<CandidateReview>
 }

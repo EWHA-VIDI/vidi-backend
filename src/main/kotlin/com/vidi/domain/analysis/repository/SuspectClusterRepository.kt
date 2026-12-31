@@ -38,9 +38,4 @@ interface SuspectClusterRepository : JpaRepository<SuspectCluster, Long> {
         id: Long,
         status: AnalysisRunStatus,
     ): SuspectCluster?
-
-    fun findAllByProductIdAndAnalysisRunStatusOrderById(
-        productId: Long,
-        status: AnalysisRunStatus,
-    ): List<SuspectCluster>
 }
