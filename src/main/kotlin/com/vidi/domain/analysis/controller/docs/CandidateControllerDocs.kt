@@ -2,6 +2,7 @@ package com.vidi.domain.analysis.controller.docs
 
 import com.vidi.domain.analysis.dto.CandidateSummaryResponse
 import com.vidi.domain.review.dto.ReviewStatus
+import com.vidi.global.response.MAX_PAGE_NUMBER
 import com.vidi.global.response.PageResponse
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
@@ -28,7 +29,7 @@ interface CandidateControllerDocs {
 적재 중이거나 실패한 실행의 후보는 포함하지 않습니다. 후보가 없으면 content가 빈 배열입니다.
 
 ## 오류
-- 400 INVALID_INPUT — status, page, size 값이 올바르지 않습니다. size는 1~100입니다.
+- 400 INVALID_INPUT — status, page, size 값이 올바르지 않습니다. page는 0~1000000, size는 1~100입니다.
 - 401 UNAUTHORIZED — 인증 토큰이 없습니다.
 - 403 FORBIDDEN — 관리자가 아닙니다.
 """,
@@ -38,6 +39,7 @@ interface CandidateControllerDocs {
         status: ReviewStatus?,
         @Parameter(description = "페이지 번호. 0부터 시작")
         @Min(0, message = "페이지 번호는 0 이상이어야 합니다.")
+        @Max(MAX_PAGE_NUMBER, message = "페이지 번호는 1000000 이하여야 합니다.")
         page: Int,
         @Parameter(description = "페이지 크기. 최대 100")
         @Min(1, message = "페이지 크기는 1 이상이어야 합니다.")
