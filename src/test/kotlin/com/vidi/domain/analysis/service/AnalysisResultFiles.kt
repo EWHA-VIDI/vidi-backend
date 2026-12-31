@@ -61,11 +61,11 @@ class AnalysisResultFiles(
          "videos":[{"videoId":"$VIDEO","uploaderChannelId":"$CHANNEL_A","title":"앰플 후기",
            "publishedAt":"2026-12-01T00:00:00Z","commentCount":null,"collectedAt":"$collectedAt"}],
          "channels":[
-           {"channelId":"$CHANNEL_A","publishedAt":"2020-01-01T00:00:00Z","subscriberCount":10,"collectedAt":"$collectedAt"},
+           {"channelId":"$CHANNEL_A","publishedAt":${if (defect == Defect.UNKNOWN_VALUES) null else "\"2020-01-01T00:00:00Z\""},"subscriberCount":10,"collectedAt":"$collectedAt"},
            {"channelId":"$CHANNEL_B","publishedAt":null,"subscriberCount":null,"collectedAt":"$collectedAt"}],
          "comments":[
            {"commentId":"$COMMENT_A","videoId":"$VIDEO","authorChannelId":"$CHANNEL_A","parentCommentId":null,
-            "text":"$commentText","likeCount":3,"publishedAt":"2026-12-01T01:00:00Z","collectedAt":"$collectedAt"},
+            "text":"$commentText","likeCount":${if (defect == Defect.UNKNOWN_VALUES) null else 3},"publishedAt":"2026-12-01T01:00:00Z","collectedAt":"$collectedAt"},
            {"commentId":"${if (defect == Defect.MISSING_ROW) CHANNEL_B else COMMENT_B}","videoId":"$VIDEO","authorChannelId":"$CHANNEL_B","parentCommentId":null,
             "text":"$commentText","likeCount":null,"publishedAt":"2026-12-01T02:00:00Z","collectedAt":"$collectedAt"}]}
         """.trimIndent()
@@ -92,7 +92,7 @@ class AnalysisResultFiles(
            {"accountLabel":"계정 B","accountAgeDays":null,"commentCount":1,"videoCount":1}]}
         """.trimIndent()
 
-    /** 체크섬은 맞지만 내용이 서로 어긋난 결과. */
+    /** 체크섬은 맞지만 내용이 서로 어긋나거나 일부 값을 모르는 결과. */
     enum class Defect {
         DUPLICATE_KEY,
         OTHER_COMMENT,
@@ -100,6 +100,7 @@ class AnalysisResultFiles(
         MANY_SENTENCES,
         EXPRESSION_OUT_OF_TEXT,
         MISSING_ROW,
+        UNKNOWN_VALUES,
     }
 
     companion object {

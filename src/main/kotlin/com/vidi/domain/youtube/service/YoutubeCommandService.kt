@@ -90,8 +90,6 @@ class YoutubeCommandService(
         val created = mutableListOf<Comment>()
         rows.forEach { row ->
             val comment = existing[row.commentId]
-            // like_count는 NOT NULL이라 모르는 값(null)은 0으로 둔다.
-            val likeCount = row.likeCount ?: 0
             if (comment == null) {
                 created +=
                     Comment(
@@ -100,12 +98,13 @@ class YoutubeCommandService(
                         authorChannelId = row.authorChannelId,
                         parentCommentId = row.parentCommentId,
                         content = row.text,
-                        likeCount = likeCount,
+                        // like_count는 NOT NULL이라 모르는 값(null)은 0으로 둔다.
+                        likeCount = row.likeCount ?: 0,
                         publishedAt = row.publishedAt,
                         collectedAt = row.collectedAt,
                     )
             } else if (row.collectedAt > comment.collectedAt) {
-                comment.refresh(row.text, likeCount, row.collectedAt)
+                comment.refresh(row.text, row.likeCount, row.collectedAt)
             }
         }
         created.forEach(entityManager::persist)

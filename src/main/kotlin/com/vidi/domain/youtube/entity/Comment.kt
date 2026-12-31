@@ -69,11 +69,11 @@ class Comment(
     /** 다시 수집한 값으로 바꾼다. */
     fun refresh(
         content: String,
-        likeCount: Int,
+        likeCount: Int?,
         collectedAt: Instant,
     ) {
         this.content = content
-        this.likeCount = likeCount
+        this.likeCount = likeCount ?: this.likeCount
         this.collectedAt = collectedAt
     }
 }

@@ -105,15 +105,23 @@ class AnalysisIngestFacadeTest
         }
 
         @Test
-        fun `다시 수집할 때 채널 생성일을 받지 못하면 기존 값을 유지한다`() {
+        fun `다시 수집할 때 채널 생성일과 좋아요 수를 받지 못하면 기존 값을 유지한다`() {
             val topic = saveTopic()
             ingest(AnalysisResultFiles(topicId = topic.id))
+
+            ingest(
+                AnalysisResultFiles(
+                    runId = "run_20261230T000000Z",
+                    topicId = topic.id,
+                    collectedAt = "2026-12-30T00:00:00Z",
+                    defect = AnalysisResultFiles.Defect.UNKNOWN_VALUES,
+                ),
+            )
+
             val channel = entityManager.find(ChannelAccount::class.java, AnalysisResultFiles.CHANNEL_A)
-
-            channel.refresh(null, 20, Instant.parse("2026-12-30T00:00:00Z"))
-
             channel.channelPublishedAt shouldBe Instant.parse("2020-01-01T00:00:00Z")
-            channel.subscriberCount shouldBe 20
+            channel.collectedAt shouldBe Instant.parse("2026-12-30T00:00:00Z")
+            entityManager.find(Comment::class.java, AnalysisResultFiles.COMMENT_A).likeCount shouldBe 3
         }
 
         @Test
