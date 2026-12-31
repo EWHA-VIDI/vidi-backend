@@ -67,6 +67,18 @@ class FeedbackControllerTest
         }
 
         @Test
+        fun `작성자는 토큰의 조사관으로 저장된다`() {
+            val cluster = forwarded()
+            val other =
+                fixture.persist(Member("fixture-other", "{bcrypt}hash", "이조사", "other@example.com", "테스트 기관"))
+
+            request(post(sendPath(cluster.id)).json(content("의견")), other).first shouldBe 201
+
+            val saved = feedbacks("candidateId" to "${cluster.id}")["content"].toList()
+            saved.map { it["investigatorName"].asString() } shouldContainExactlyInAnyOrder listOf("이조사")
+        }
+
+        @Test
         fun `1000자까지 보낼 수 있다`() {
             send(forwarded().id, "가".repeat(1000)).first shouldBe 201
         }
