@@ -117,7 +117,10 @@ class FeedbackControllerTest
             val sameTime = feedback(cluster, "첫 의견과 같은 시각", RECEIVED)
             val created = listOf(old, latest, middle, sameTime)
 
-            val all = feedbacks("size" to "100")["content"].toList().map { it["feedbackId"].asLong() }
+            // 로컬 DB에 남은 피드백 때문에 뒤 페이지로 밀려도 찾는다.
+            val first = feedbacks("size" to "100")
+            val rest = (1 until first["totalPages"].asInt()).map { feedbacks("size" to "100", "page" to "$it") }
+            val all = (listOf(first) + rest).flatMap { it["content"].toList() }.map { it["feedbackId"].asLong() }
             all.filter { it in created } shouldContainExactly listOf(latest, middle, sameTime, old)
 
             val filtered = feedbacks("candidateId" to "${cluster.id}")["content"].toList()
