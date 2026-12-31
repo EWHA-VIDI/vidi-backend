@@ -12,7 +12,7 @@ class ReviewErrorDocs :
     ErrorResponseDocs(
         ApiErrors(
             HttpMethod.POST,
-            "/api/admin/candidates/{candidateId}/review",
+            "/api/candidates/{candidateId}/review",
             listOf(
                 ErrorCode.INVALID_INPUT,
                 ErrorCode.UNAUTHORIZED,

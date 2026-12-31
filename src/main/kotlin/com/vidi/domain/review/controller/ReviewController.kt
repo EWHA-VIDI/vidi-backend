@@ -25,7 +25,7 @@ import java.time.LocalDate
 
 @Tag(name = "1차 검토")
 @RestController
-@RequestMapping("/api/admin")
+@RequestMapping("/api")
 @PreAuthorize("hasRole('ADMIN')")
 class ReviewController(
     private val reviewCommandService: ReviewCommandService,
@@ -44,7 +44,7 @@ class ReviewController(
             comment = checkNotNull(request.comment),
         )
 
-    @GetMapping("/reviews")
+    @GetMapping("/admin/reviews")
     override fun getReviews(
         @RequestParam(required = false) decision: ReviewDecision?,
         @RequestParam(required = false)

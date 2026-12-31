@@ -4,6 +4,7 @@ import com.vidi.domain.review.dto.ReviewDecision
 import com.vidi.domain.review.dto.ReviewHistoryResponse
 import com.vidi.domain.review.dto.ReviewProcessRequest
 import com.vidi.domain.review.dto.ReviewProcessResponse
+import com.vidi.global.response.MAX_PAGE_NUMBER
 import com.vidi.global.response.PageResponse
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
@@ -71,6 +72,7 @@ from과 to는 한국 날짜이고 두 날짜를 모두 포함합니다. 하나�
         to: LocalDate?,
         @Parameter(description = "페이지 번호. 0부터 시작")
         @Min(0, message = "페이지 번호는 0 이상이어야 합니다.")
+        @Max(MAX_PAGE_NUMBER, message = "페이지 번호는 1000000 이하여야 합니다.")
         page: Int,
         @Parameter(description = "페이지 크기. 최대 100")
         @Min(1, message = "페이지 크기는 1 이상이어야 합니다.")

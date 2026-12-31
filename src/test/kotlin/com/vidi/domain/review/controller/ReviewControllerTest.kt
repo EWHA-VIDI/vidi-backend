@@ -166,6 +166,7 @@ class ReviewControllerTest
                 listOf("from" to "2026-11-06", "to" to "2026-11-05") to "to",
                 listOf("size" to "101") to "size",
                 listOf("page" to "-1") to "page",
+                listOf("page" to "1000001") to "page",
             ).forEach { (params, field) ->
                 val (status, body) = request(historyRequest(*params.toTypedArray()), fixture.admin)
                 status shouldBe 400
@@ -189,7 +190,7 @@ class ReviewControllerTest
         @Test
         fun `API 문서에 이미 처리된 후보 오류가 나온다`() {
             val doc = mockMvc.call(mapper, get("/v3/api-docs")).second
-            val operation = doc["paths"]["/api/admin/candidates/{candidateId}/review"]["post"]
+            val operation = doc["paths"]["/api/candidates/{candidateId}/review"]["post"]
 
             val conflict = operation["responses"]["409"]["content"]["application/json"]["example"]
             conflict["code"].asString() shouldBe "CANDIDATE_ALREADY_REVIEWED"
@@ -201,7 +202,7 @@ class ReviewControllerTest
             json: String,
             member: Member? = fixture.admin,
         ) = request(
-            post("/api/admin/candidates/$candidateId/review").contentType(MediaType.APPLICATION_JSON).content(json),
+            post("/api/candidates/$candidateId/review").contentType(MediaType.APPLICATION_JSON).content(json),
             member,
         )
 
