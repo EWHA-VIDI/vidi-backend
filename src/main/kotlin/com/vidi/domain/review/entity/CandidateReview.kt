@@ -53,4 +53,18 @@ class CandidateReview(
     @Column(name = "processed_at")
     var processedAt: Instant? = processedAt
         protected set
+
+    /** 1차 검토를 마친다. 처리한 검토는 다시 바꾸지 않는다. */
+    fun process(
+        status: CandidateReviewStatus,
+        processorId: Long,
+        reason: String,
+        at: Instant,
+    ) {
+        check(this.status == CandidateReviewStatus.PENDING) { "이미 처리한 검토다: $id" }
+        this.status = status
+        this.processorId = processorId
+        this.reason = reason
+        processedAt = at
+    }
 }
