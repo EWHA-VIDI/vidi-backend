@@ -3,7 +3,6 @@ package com.vidi.domain.member.service
 import com.vidi.domain.member.entity.MemberRole
 import com.vidi.domain.member.entity.MemberStatus
 import com.vidi.domain.member.repository.MemberRepository
-import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.security.MessageDigest
@@ -24,8 +23,9 @@ class MemberQueryService(
     fun credentials(email: String): Pair<Long, String>? = members.findByEmail(email)?.let { it.id to it.password }
 
     fun access(id: Long): MemberAccess? =
-        members.findByIdOrNull(id)?.let { member ->
-            val digest = MessageDigest.getInstance("SHA-256").digest(member.password.toByteArray())
+        members.findAccessById(id)?.let { member ->
+            val credentials = "${member.password}:${member.accessRevision}"
+            val digest = MessageDigest.getInstance("SHA-256").digest(credentials.toByteArray())
             MemberAccess(member.id, member.role, member.status, HexFormat.of().formatHex(digest))
         }
 }

@@ -1,0 +1,3 @@
+ALTER TABLE member
+    ADD COLUMN access_revision BIGINT NOT NULL DEFAULT 0,
+    ADD COLUMN suspended_at DATETIME(6) NULL;
