@@ -1,6 +1,5 @@
 package com.vidi.domain.analysis.controller.docs
 
-import com.vidi.domain.analysis.dto.CandidateDetailResponse
 import com.vidi.domain.analysis.dto.CandidateSummaryResponse
 import com.vidi.domain.review.dto.ReviewStatus
 import com.vidi.global.response.PageResponse
@@ -45,31 +44,4 @@ interface CandidateControllerDocs {
         @Max(MAX_PAGE_SIZE, message = "페이지 크기는 100 이하여야 합니다.")
         size: Int,
     ): PageResponse<CandidateSummaryResponse>
-
-    @Operation(
-        summary = "탐지 후보 상세 조회",
-        description = """
-## 요청
-관리자만 호출할 수 있습니다. 탐지 후보, 검토 이력, 피드백 목록에서 모두 이 API로 상세를 엽니다.
-
-## 성공 시
-| reviewStatus | readOnly | review | 화면 |
-| --- | --- | --- | --- |
-| PENDING | false | null | 의견 입력란과 전달·제외 버튼 |
-| FORWARDED, EXCLUDED | true | 검토 결과 | 검토 의견, 처리한 관리자, 검토일 |
-
-graph.videos는 계정 수가 많은 순으로 최대 6개이고 나머지는 moreVideoCount로 알려줍니다.
-신호값이 적재되지 않았으면 signals의 score는 null입니다.
-
-## 오류
-- 400 INVALID_INPUT — candidateId가 숫자가 아닙니다.
-- 401 UNAUTHORIZED — 인증 토큰이 없습니다.
-- 403 FORBIDDEN — 관리자가 아닙니다.
-- 404 NOT_FOUND — 없는 후보이거나 아직 공개되지 않은 실행의 후보입니다.
-""",
-    )
-    fun getCandidate(
-        @Parameter(description = "후보 ID이자 군집 번호", example = "15")
-        candidateId: Long,
-    ): CandidateDetailResponse
 }

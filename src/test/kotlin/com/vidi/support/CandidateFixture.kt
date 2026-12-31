@@ -31,13 +31,11 @@ class CandidateFixture(
     private val category = persist(Category("스킨케어"))
     val topic = persist(Topic(category, "여드름", "여드름,트러블"))
     val product = persist(Product(category, "루미에 앰플 세럼"))
-    val otherProduct = persist(Product(category, "다른 제품"))
 
     fun cluster(
         score: String = "0.9200",
         finishedAt: Instant = FINISHED,
         status: AnalysisRunStatus = AnalysisRunStatus.DONE,
-        product: Product = this.product,
     ): SuspectCluster {
         val run = AnalysisRun(topicId = topic.id, status = status, startedAt = finishedAt, finishedAt = finishedAt)
         return persist(SuspectCluster(persist(run), product.id, BigDecimal(score), 11, 37, 5))

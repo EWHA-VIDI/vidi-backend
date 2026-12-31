@@ -21,8 +21,6 @@ interface CandidateReviewRepository : JpaRepository<CandidateReview, Long> {
         status: CandidateReviewStatus,
     ): List<CandidateReview>
 
-    fun findByClusterId(clusterId: Long): CandidateReview?
-
     fun findAllByClusterIdIn(clusterIds: Collection<Long>): List<CandidateReview>
 
     /** 동시에 들어온 검토 요청이 앞선 처리 결과를 보도록 행을 잠그고 읽는다. */
