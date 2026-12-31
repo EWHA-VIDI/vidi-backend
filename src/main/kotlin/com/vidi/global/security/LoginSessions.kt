@@ -30,7 +30,7 @@ class LoginSessions(
         response: HttpServletResponse,
         member: MemberAccess,
     ): AuthSessionResponse {
-        request.getSession(false)?.invalidate()
+        invalidate(request)
         // JWT에는 세션 쿠키 값과 독립적인 식별자만 넣는다.
         val login = Login(member.id, UUID.randomUUID().toString(), UUID.randomUUID().toString())
         request.session.setAttribute(KEY, login)
@@ -46,8 +46,16 @@ class LoginSessions(
     fun refresh(request: HttpServletRequest): AuthSessionResponse {
         val login = verified(request) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
         val member = members.access(login.memberId) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
-        request.changeSessionId()
+        rotateSession(request)
         return AuthSessionResponse(jwt.createAccessToken(login.subject), member.role, member.status)
+    }
+
+    private fun rotateSession(request: HttpServletRequest) {
+        try {
+            request.changeSessionId()
+        } catch (ex: IllegalStateException) {
+            throw BusinessException(ErrorCode.UNAUTHORIZED, cause = ex)
+        }
     }
 
     fun logout(
@@ -57,12 +65,25 @@ class LoginSessions(
         val login = verified(request) ?: return
         val target = request.getHeader("X-VIDI-Login")
         if (target != null && target != login.subject) return
-        request.getSession(false)?.invalidate()
+        invalidate(request)
         cookie(response, "VIDI_SESSION", "")
         cookie(response, "XSRF-TOKEN", "")
     }
 
-    private fun login(request: HttpServletRequest) = request.getSession(false)?.getAttribute(KEY) as? Login
+    private fun invalidate(request: HttpServletRequest) {
+        try {
+            request.getSession(false)?.invalidate()
+        } catch (_: IllegalStateException) {
+            // 동시 로그아웃이 먼저 세션을 폐기한 경우.
+        }
+    }
+
+    private fun login(request: HttpServletRequest): Login? =
+        try {
+            request.getSession(false)?.getAttribute(KEY) as? Login
+        } catch (_: IllegalStateException) {
+            null
+        }
 
     private fun verified(request: HttpServletRequest): Login? {
         val login = login(request) ?: return null

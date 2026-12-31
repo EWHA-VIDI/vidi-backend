@@ -28,7 +28,7 @@ class LoginAttemptLimiter(
             entries.remove()
         }
         val key = email.lowercase()
-        if (key !in windows && windows.size >= MAX_KEYS) windows.remove(windows.keys.first())
+        if (key !in windows && windows.size >= MAX_KEYS) throw BusinessException(ErrorCode.LOGIN_RATE_LIMITED)
         val window = windows.getOrPut(key) { Window(now.plus(WINDOW)) }
         if (window.count >= MAX_ATTEMPTS) throw BusinessException(ErrorCode.LOGIN_RATE_LIMITED)
         window.count++

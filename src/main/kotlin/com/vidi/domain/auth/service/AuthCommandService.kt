@@ -2,6 +2,7 @@ package com.vidi.domain.auth.service
 
 import com.vidi.domain.auth.dto.LoginRequest
 import com.vidi.domain.member.service.MemberAccess
+import com.vidi.domain.member.service.MemberLoginService
 import com.vidi.domain.member.service.MemberQueryService
 import com.vidi.global.error.BusinessException
 import com.vidi.global.error.ErrorCode
@@ -12,6 +13,7 @@ import java.util.UUID
 @Service
 class AuthCommandService(
     private val members: MemberQueryService,
+    private val logins: MemberLoginService,
     private val attempts: LoginAttemptLimiter,
     private val encoder: PasswordEncoder,
 ) {
@@ -25,6 +27,7 @@ class AuthCommandService(
             throw BusinessException(ErrorCode.UNAUTHORIZED)
         }
         val member = members.access(credentials.first) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
+        logins.record(member.id)
         attempts.clear(input.email)
         return member
     }
