@@ -38,7 +38,7 @@ class GlobalExceptionHandler {
     fun handleBusiness(e: BusinessException): ResponseEntity<ErrorResponse> {
         if (e.errorCode.status.is5xxServerError) {
             log.error("BusinessException: code={}, message={}", e.errorCode.name, e.message, e)
-        } else {
+        } else if (e.errorCode !in setOf(ErrorCode.UNAUTHORIZED, ErrorCode.FORBIDDEN)) {
             log.warn("BusinessException: code={}, message={}", e.errorCode.name, e.message, e)
         }
         return respond(e.errorCode, e.errors)

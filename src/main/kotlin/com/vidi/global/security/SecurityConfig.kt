@@ -14,7 +14,9 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration(proxyBeanMethods = false)
 @EnableMethodSecurity
-class SecurityConfig {
+class SecurityConfig(
+    private val errorWriter: SecurityErrorResponseWriter,
+) {
     @Bean
     fun securityFilterChain(
         http: HttpSecurity,
@@ -53,7 +55,7 @@ class SecurityConfig {
                     .authenticationEntryPoint(authenticationEntryPoint)
                     .accessDeniedHandler(accessDeniedHandler)
             }.addFilterBefore(
-                JwtAuthenticationFilter(jwtProvider, sessions),
+                JwtAuthenticationFilter(jwtProvider, sessions, errorWriter),
                 UsernamePasswordAuthenticationFilter::class.java,
             ).build()
 
