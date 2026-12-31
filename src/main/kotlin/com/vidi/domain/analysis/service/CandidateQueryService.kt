@@ -14,8 +14,6 @@ import com.vidi.domain.review.dto.ReviewResultResponse
 import com.vidi.domain.review.dto.ReviewStatus
 import com.vidi.domain.review.entity.CandidateReview
 import com.vidi.domain.review.service.ReviewQueryService
-import com.vidi.global.error.BusinessException
-import com.vidi.global.error.ErrorCode
 import com.vidi.global.response.PageResponse
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
@@ -27,6 +25,7 @@ import java.time.Instant
 @Transactional(readOnly = true)
 class CandidateQueryService(
     private val suspectClusterRepository: SuspectClusterRepository,
+    private val clusterQueryService: ClusterQueryService,
     private val clusterEvidenceQueryService: ClusterEvidenceQueryService,
     private val reviewQueryService: ReviewQueryService,
     private val productQueryService: ProductQueryService,
@@ -54,9 +53,7 @@ class CandidateQueryService(
     }
 
     fun getCandidate(candidateId: Long): CandidateDetailResponse {
-        val cluster =
-            suspectClusterRepository.findByIdAndAnalysisRunStatus(candidateId, AnalysisRunStatus.DONE)
-                ?: throw BusinessException(ErrorCode.NOT_FOUND, message = "published candidate $candidateId not found")
+        val cluster = clusterQueryService.getPublishedCluster(candidateId)
         val review = reviewQueryService.getReview(candidateId)
         val evidence = clusterEvidenceQueryService.getEvidence(candidateId)
         val result = reviewResult(review)

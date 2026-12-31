@@ -1,5 +1,6 @@
 package com.vidi.domain.analysis.service
 
+import com.vidi.domain.analysis.entity.AnalysisRunStatus
 import com.vidi.domain.analysis.entity.SuspectCluster
 import com.vidi.domain.analysis.repository.SuspectClusterRepository
 import com.vidi.global.error.BusinessException
@@ -16,6 +17,11 @@ class ClusterQueryService(
     fun getCluster(clusterId: Long): SuspectCluster =
         suspectClusterRepository.findByIdOrNull(clusterId)
             ?: throw BusinessException(ErrorCode.NOT_FOUND, message = "cluster $clusterId not found")
+
+    /** 적재가 끝난 실행의 군집. 공개 전이면 없는 군집과 똑같이 NOT_FOUND로 처리한다. */
+    fun getPublishedCluster(clusterId: Long): SuspectCluster =
+        suspectClusterRepository.findByIdAndAnalysisRunStatus(clusterId, AnalysisRunStatus.DONE)
+            ?: throw BusinessException(ErrorCode.NOT_FOUND, message = "published cluster $clusterId not found")
 
     /** 군집 ID별 군집. */
     fun getClusters(clusterIds: Collection<Long>): Map<Long, SuspectCluster> =
