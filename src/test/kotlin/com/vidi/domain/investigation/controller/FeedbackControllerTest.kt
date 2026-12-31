@@ -147,7 +147,13 @@ class FeedbackControllerTest
 
         @Test
         fun `목록 조건이 올바르지 않으면 400과 필드를 알려준다`() {
-            listOf("candidateId" to "abc", "page" to "-1", "size" to "0", "size" to "101").forEach { (name, value) ->
+            listOf(
+                "candidateId" to "abc",
+                "page" to "-1",
+                "page" to "1000001",
+                "size" to "0",
+                "size" to "101",
+            ).forEach { (name, value) ->
                 val (status, body) = request(get(ADMIN_PATH).param(name, value), fixture.admin)
                 status shouldBe 400
                 body["errors"][0]["field"].asString() shouldBe name
@@ -166,7 +172,7 @@ class FeedbackControllerTest
         @Test
         fun `API 문서에 201과 오류 응답과 필수 필드가 나온다`() {
             val doc = mockMvc.call(mapper, get("/v3/api-docs")).second
-            val create = doc["paths"]["/api/investigator/candidates/{candidateId}/feedbacks"]["post"]
+            val create = doc["paths"]["/api/candidates/{candidateId}/feedbacks"]["post"]
 
             create["responses"].propertyNames() shouldContainExactlyInAnyOrder
                 listOf("201", "400", "401", "403", "404")
@@ -233,7 +239,7 @@ class FeedbackControllerTest
 
         private fun content(value: String): String = mapper.writeValueAsString(mapOf("content" to value))
 
-        private fun sendPath(candidateId: Long) = "/api/investigator/candidates/$candidateId/feedbacks"
+        private fun sendPath(candidateId: Long) = "/api/candidates/$candidateId/feedbacks"
 
         private companion object {
             const val ADMIN_PATH = "/api/admin/feedbacks"

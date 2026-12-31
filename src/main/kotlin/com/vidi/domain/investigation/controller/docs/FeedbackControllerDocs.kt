@@ -1,6 +1,7 @@
 package com.vidi.domain.investigation.controller.docs
 
 import com.vidi.domain.investigation.dto.FeedbackResponse
+import com.vidi.global.response.MAX_PAGE_NUMBER
 import com.vidi.global.response.PageResponse
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
@@ -32,6 +33,7 @@ interface FeedbackControllerDocs {
         candidateId: Long?,
         @Parameter(description = "페이지 번호. 0부터 시작")
         @Min(0, message = "페이지 번호는 0 이상이어야 합니다.")
+        @Max(MAX_PAGE_NUMBER, message = "페이지 번호는 1000000 이하여야 합니다.")
         page: Int,
         @Parameter(description = "페이지 크기. 최대 100")
         @Min(1, message = "페이지 크기는 1 이상이어야 합니다.")

@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController
 
 @Tag(name = "피드백")
 @RestController
-@RequestMapping("/api/investigator/candidates/{candidateId}/feedbacks")
+@RequestMapping("/api/candidates/{candidateId}/feedbacks")
 @PreAuthorize("hasRole('INVESTIGATOR')")
 class InvestigatorFeedbackController(
     private val feedbackCommandService: FeedbackCommandService,

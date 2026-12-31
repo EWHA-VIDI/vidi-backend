@@ -12,7 +12,7 @@ class FeedbackErrorDocs :
     ErrorResponseDocs(
         ApiErrors(
             HttpMethod.POST,
-            "/api/investigator/candidates/{candidateId}/feedbacks",
+            "/api/candidates/{candidateId}/feedbacks",
             listOf(ErrorCode.INVALID_INPUT, ErrorCode.UNAUTHORIZED, ErrorCode.FORBIDDEN, ErrorCode.NOT_FOUND),
             FieldError("content", "의견을 입력해 주세요."),
         ),
