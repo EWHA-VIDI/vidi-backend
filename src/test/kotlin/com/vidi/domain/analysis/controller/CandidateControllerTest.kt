@@ -47,9 +47,10 @@ class CandidateControllerTest
         @Test
         fun `목록은 끝난 실행의 후보만 점수순, 동점이면 최근 탐지순으로 보여준다`() {
             val low = fixture.cluster("0.4000").also(fixture::pending)
-            val older = fixture.cluster("0.9200").also(fixture::pending)
+            // ID 순서로는 통과하지 못하게 최근에 탐지한 후보를 먼저 만든다.
             val newer = fixture.cluster("0.9200", CandidateFixture.FINISHED.plus(Duration.ofDays(1)))
             fixture.reviewed(newer, CandidateReviewStatus.FORWARD)
+            val older = fixture.cluster("0.9200").also(fixture::pending)
             val excluded = fixture.cluster("0.5000")
             fixture.reviewed(excluded, CandidateReviewStatus.EXCLUDE)
             val running = fixture.cluster("0.9900", status = AnalysisRunStatus.RUNNING).also(fixture::pending)
@@ -77,10 +78,24 @@ class CandidateControllerTest
         }
 
         @Test
+        fun `목록은 페이지 정보를 함께 내려준다`() {
+            repeat(2) { fixture.cluster().also(fixture::pending) }
+
+            val body = ok(BASE_PATH, "size" to "1", "page" to "1")
+
+            body["content"].size() shouldBe 1
+            body["page"].asInt() shouldBe 1
+            body["size"].asInt() shouldBe 1
+            body["totalPages"].asLong() shouldBe body["totalElements"].asLong()
+            ok(BASE_PATH)["size"].asInt() shouldBe 20
+        }
+
+        @Test
         fun `검토 대기 후보의 상세는 수정할 수 있고 공개된 같은 제품 후보만 보여준다`() {
             val cluster = fixture.cluster("0.7800").also(fixture::pending)
             val sibling = fixture.cluster().also(fixture::pending)
             fixture.cluster(status = AnalysisRunStatus.RUNNING).also(fixture::pending)
+            fixture.cluster(product = fixture.otherProduct).also(fixture::pending)
             fixture.persist(ClusterSignal(cluster, SignalType.CROSS_VIDEO, BigDecimal("0.8100")))
 
             val body = ok("$BASE_PATH/${cluster.id}")
