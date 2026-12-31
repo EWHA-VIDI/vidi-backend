@@ -5,11 +5,9 @@ import com.vidi.global.config.ErrorResponseDocs
 import com.vidi.global.error.ErrorCode
 import com.vidi.global.response.ErrorResponse.FieldError
 import io.swagger.v3.oas.models.PathItem.HttpMethod
-import org.springframework.context.annotation.Profile
 import org.springframework.stereotype.Component
 
 @Component
-@Profile("local & !prod")
 class ReviewErrorDocs :
     ErrorResponseDocs(
         ApiErrors(

@@ -17,7 +17,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** 관리자가 처리한 1차 검토 이력. */
 @Service
 @Transactional(readOnly = true)
 class ReviewHistoryQueryService(
