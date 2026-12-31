@@ -61,7 +61,6 @@ class CandidateFixture(
     ) = Member(loginId, "{bcrypt}hash", name, "$loginId@example.com", "테스트 기관", role)
 
     companion object {
-        /** 한국 시간으로는 다음 날인 2026-11-05다. */
         val FINISHED: Instant = Instant.parse("2026-11-04T15:30:00Z")
         val PROCESSED: Instant = Instant.parse("2026-11-06T01:12:00Z")
     }

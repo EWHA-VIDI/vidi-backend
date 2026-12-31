@@ -20,8 +20,7 @@ import com.vidi.global.response.PageResponse
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDate
-import java.time.ZoneId
+import java.time.Instant
 
 /** 관리자가 보는 탐지 후보. 적재가 끝난 실행의 후보만 공개한다. */
 @Service
@@ -94,12 +93,6 @@ class CandidateQueryService(
             )
         }
 
-    private fun detectedAt(cluster: SuspectCluster): LocalDate =
+    private fun detectedAt(cluster: SuspectCluster): Instant =
         checkNotNull(cluster.analysisRun.finishedAt) { "끝난 실행에 종료 시각이 없다: ${cluster.analysisRun.id}" }
-            .atZone(DISPLAY_ZONE)
-            .toLocalDate()
-
-    private companion object {
-        val DISPLAY_ZONE: ZoneId = ZoneId.of("Asia/Seoul")
-    }
 }

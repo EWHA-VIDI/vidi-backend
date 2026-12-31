@@ -3,7 +3,7 @@ package com.vidi.domain.analysis.dto
 import com.vidi.domain.review.dto.ReviewResultResponse
 import com.vidi.domain.review.dto.ReviewStatus
 import io.swagger.v3.oas.annotations.media.Schema
-import java.time.LocalDate
+import java.time.Instant
 
 @Schema(
     requiredProperties = [
@@ -20,8 +20,8 @@ data class CandidateDetailResponse(
     val productName: String,
     @field:Schema(description = "탐지 점수(0~100)", example = "78")
     val score: Int,
-    @field:Schema(description = "분석이 끝난 날(한국 시간)", example = "2026-11-06")
-    val detectedAt: LocalDate,
+    @field:Schema(description = "분석이 끝난 시각(UTC)", example = "2026-11-06T03:05:41Z")
+    val detectedAt: Instant,
     @field:Schema(description = "1차 검토 상태. PENDING(검토 대기), FORWARDED(전달), EXCLUDED(제외)")
     val reviewStatus: ReviewStatus,
     @field:Schema(description = "전달하거나 제외한 후보면 true")

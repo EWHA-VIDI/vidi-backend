@@ -68,7 +68,7 @@ class CandidateControllerTest
                 get("score").asInt() shouldBe 92
                 get("commentCount").asInt() shouldBe 37
                 get("accountCount").asInt() shouldBe 11
-                get("detectedAt").asString() shouldBe "2026-11-05"
+                get("detectedAt").asString() shouldBe CandidateFixture.FINISHED.toString()
             }
             candidates(created, "PENDING").map { it["candidateId"].asLong() } shouldContainExactly
                 listOf(older.id, low.id)
@@ -101,7 +101,7 @@ class CandidateControllerTest
             val body = ok("$BASE_PATH/${cluster.id}")
 
             body["score"].asInt() shouldBe 78
-            body["detectedAt"].asString() shouldBe "2026-11-05"
+            body["detectedAt"].asString() shouldBe CandidateFixture.FINISHED.toString()
             body["reviewStatus"].asString() shouldBe "PENDING"
             body["readOnly"].asBoolean() shouldBe false
             body["review"].isNull shouldBe true

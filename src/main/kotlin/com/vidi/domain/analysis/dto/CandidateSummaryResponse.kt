@@ -2,7 +2,7 @@ package com.vidi.domain.analysis.dto
 
 import com.vidi.domain.review.dto.ReviewStatus
 import io.swagger.v3.oas.annotations.media.Schema
-import java.time.LocalDate
+import java.time.Instant
 
 @Schema(
     requiredProperties = [
@@ -23,8 +23,8 @@ data class CandidateSummaryResponse(
     val commentCount: Int,
     @field:Schema(description = "군집의 계정 수", example = "11")
     val accountCount: Int,
-    @field:Schema(description = "분석이 끝난 날(한국 시간)", example = "2026-11-04")
-    val detectedAt: LocalDate,
+    @field:Schema(description = "분석이 끝난 시각(UTC)", example = "2026-11-04T03:05:41Z")
+    val detectedAt: Instant,
     @field:Schema(description = "1차 검토 상태. PENDING(검토 대기), FORWARDED(전달), EXCLUDED(제외)")
     val reviewStatus: ReviewStatus,
 )
