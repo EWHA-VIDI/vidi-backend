@@ -2,7 +2,6 @@ package com.vidi.domain.member.controller
 
 import com.vidi.domain.member.controller.docs.MyAccountControllerDocs
 import com.vidi.domain.member.dto.ChangePasswordRequest
-import com.vidi.domain.member.dto.UpdateAccountRequest
 import com.vidi.domain.member.service.MyAccountCommandService
 import com.vidi.domain.member.service.MyAccountQueryService
 import jakarta.validation.Valid
@@ -26,13 +25,6 @@ class MyAccountController(
 
     @GetMapping
     override fun profile(principal: Principal) = queries.profile(principal.name.toLong())
-
-    @PatchMapping
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    override fun rename(
-        principal: Principal,
-        @Valid @RequestBody input: UpdateAccountRequest,
-    ) = commands.rename(principal.name.toLong(), input.name)
 
     @PatchMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)

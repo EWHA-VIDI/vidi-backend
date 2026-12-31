@@ -31,7 +31,7 @@ class LoginSessions(
         response: HttpServletResponse,
         member: MemberAccess,
     ): AuthSessionResponse {
-        request.getSession(false)?.invalidate()
+        invalidate(request)
         // JWT에는 세션 쿠키 값과 독립적인 식별자만 넣는다.
         val login = Login(member.id, member.credentialStamp, UUID.randomUUID().toString(), UUID.randomUUID().toString())
         request.session.setAttribute(KEY, login)
@@ -48,19 +48,29 @@ class LoginSessions(
         val login = verified(request) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
         val member =
             currentMember(login) ?: run {
-                request.getSession(false)?.invalidate()
+                invalidate(request)
                 throw BusinessException(ErrorCode.UNAUTHORIZED)
             }
-        request.changeSessionId()
+        rotateSession(request)
         return AuthSessionResponse(jwt.createAccessToken(login.subject), member.role, member.status)
+    }
+
+    private fun rotateSession(request: HttpServletRequest) {
+        try {
+            request.changeSessionId()
+        } catch (ex: IllegalStateException) {
+            throw BusinessException(ErrorCode.UNAUTHORIZED, cause = ex)
+        }
     }
 
     fun logout(
         request: HttpServletRequest,
         response: HttpServletResponse,
     ) {
-        if (verified(request) == null) return
-        request.getSession(false)?.invalidate()
+        val login = verified(request) ?: return
+        val target = request.getHeader("X-VIDI-Login")
+        if (target != null && target != login.subject) return
+        invalidate(request)
         cookie(response, "VIDI_SESSION", "")
         cookie(response, "XSRF-TOKEN", "")
     }
@@ -70,7 +80,20 @@ class LoginSessions(
         return member?.takeIf { it.credentialStamp == login.credentialStamp }
     }
 
-    private fun login(request: HttpServletRequest) = request.getSession(false)?.getAttribute(KEY) as? Login
+    private fun invalidate(request: HttpServletRequest) {
+        try {
+            request.getSession(false)?.invalidate()
+        } catch (_: IllegalStateException) {
+            // 동시 로그아웃이 먼저 세션을 폐기한 경우.
+        }
+    }
+
+    private fun login(request: HttpServletRequest): Login? =
+        try {
+            request.getSession(false)?.getAttribute(KEY) as? Login
+        } catch (_: IllegalStateException) {
+            null
+        }
 
     private fun verified(request: HttpServletRequest): Login? {
         val login = login(request) ?: return null

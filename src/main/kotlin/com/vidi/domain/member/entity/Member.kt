@@ -71,6 +71,10 @@ class Member(
     var lastLoginAt: Instant? = null
         protected set
 
+    @Column(name = "access_revision", nullable = false)
+    var accessRevision: Long = 0
+        protected set
+
     /** 로그인에 성공한 시각을 기록한다. */
     fun recordLogin(at: Instant) {
         lastLoginAt = at

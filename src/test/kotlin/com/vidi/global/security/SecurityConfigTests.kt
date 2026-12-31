@@ -1,8 +1,11 @@
 package com.vidi.global.security
 
+import com.vidi.domain.member.entity.MemberRole
+import com.vidi.domain.member.entity.MemberStatus
 import com.vidi.domain.member.service.MemberAccess
 import com.vidi.domain.member.service.MemberQueryService
 import com.vidi.global.logging.TraceIdFilter
+import com.vidi.support.MutableClock
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.BeforeEach
@@ -10,8 +13,11 @@ import org.junit.jupiter.api.Test
 import org.mockito.Mockito.doReturn
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
+import org.springframework.context.annotation.Primary
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpSession
@@ -30,7 +36,6 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
 import tools.jackson.databind.ObjectMapper
-import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.util.Base64
@@ -51,12 +56,19 @@ class SecurityConfigTests
         @MockitoBean
         private lateinit var members: MemberQueryService
 
-        @MockitoBean
-        private lateinit var clock: Clock
+        @Autowired
+        private lateinit var clock: MutableClock
+
+        @TestConfiguration(proxyBeanMethods = false)
+        class ClockConfig {
+            @Bean
+            @Primary
+            fun mutableClock() = MutableClock(Instant.EPOCH)
+        }
 
         @BeforeEach
         fun resetTime() {
-            doReturn(Instant.parse("2026-01-01T00:00:00Z")).`when`(clock).instant()
+            clock.now = Instant.parse("2026-01-01T00:00:00Z")
         }
 
         private fun login(): Triple<MockHttpSession, String, String> {
@@ -79,13 +91,15 @@ class SecurityConfigTests
         }
 
         private fun setStatus(status: String) {
-            doReturn(MemberAccess(42L, "INVESTIGATOR", status, "credential-a")).`when`(members).access(42L)
+            val access = MemberAccess(42L, MemberRole.INVESTIGATOR, MemberStatus.valueOf(status), "credential-a")
+            doReturn(access).`when`(members).access(42L)
         }
 
         @Test
         fun `비밀번호가 변경되면 이전 세션을 갱신할 수 없다`() {
             val (session, _, csrf) = login()
-            doReturn(MemberAccess(42L, "INVESTIGATOR", "ACTIVE", "credential-b")).`when`(members).access(42L)
+            val access = MemberAccess(42L, MemberRole.INVESTIGATOR, MemberStatus.ACTIVE, "credential-b")
+            doReturn(access).`when`(members).access(42L)
             mockMvc
                 .perform(post("/api/auth/refresh").session(session).header("X-XSRF-TOKEN", csrf))
                 .andExpect(status().isUnauthorized)
@@ -101,7 +115,7 @@ class SecurityConfigTests
                 )
             access(token).andExpect(status().isOk)
             val later = clock.instant().plus(jwtProperties.accessTokenExpiration).plusSeconds(1)
-            doReturn(later).`when`(clock).instant()
+            clock.now = later
             access(token).andExpect(status().isUnauthorized).andExpect(jsonPath("$.code").value("EXPIRED_TOKEN"))
             val result =
                 mockMvc
@@ -134,7 +148,7 @@ class SecurityConfigTests
             attempt("invalid").andExpect(status().isBadRequest)
             repeat(5) { attempt("limit@example.org").andExpect(status().isUnauthorized) }
             attempt("LIMIT@example.org").andExpect(status().isTooManyRequests)
-            doReturn(clock.instant().plus(Duration.ofMinutes(5))).`when`(clock).instant()
+            clock.now = clock.instant().plus(Duration.ofMinutes(5))
             attempt("limit@example.org").andExpect(status().isUnauthorized)
         }
 
@@ -172,6 +186,15 @@ class SecurityConfigTests
                 .perform(post(refresh).session(session).header(header, csrf))
                 .andExpect(status().isOk)
                 .andExpect(jsonPath("$.accessToken").isString)
+            mockMvc
+                .perform(post(logout).session(session).header(header, csrf).header("X-VIDI-Login", "previous-login"))
+                .andExpect(status().isNoContent)
+                .andExpect(
+                    org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .header()
+                        .doesNotExist("Set-Cookie"),
+                )
+            mockMvc.perform(post("/api/auth/refresh").session(session).header(header, csrf)).andExpect(status().isOk)
             mockMvc.perform(post(logout).session(session).header(header, csrf)).andExpect(status().isNoContent)
             session.isInvalid shouldBe true
             mockMvc.perform(post(logout)).andExpect(status().isNoContent)
@@ -325,7 +348,7 @@ class SecurityConfigTests
         ): ResultActions =
             andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(content().encoding(Charsets.UTF_8))
-                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.success").doesNotExist())
                 .andExpect(jsonPath("$.code").value(code))
                 .andExpect(jsonPath("$.message").value(message))
                 .andExpect(jsonPath("$.errors").isEmpty)

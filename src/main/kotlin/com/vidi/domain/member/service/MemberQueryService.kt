@@ -1,37 +1,31 @@
 package com.vidi.domain.member.service
 
-import org.springframework.jdbc.core.simple.JdbcClient
+import com.vidi.domain.member.entity.MemberRole
+import com.vidi.domain.member.entity.MemberStatus
+import com.vidi.domain.member.repository.MemberRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.security.MessageDigest
+import java.util.HexFormat
 
 data class MemberAccess(
     val id: Long,
-    val role: String,
-    val status: String,
+    val role: MemberRole,
+    val status: MemberStatus,
     val credentialStamp: String,
 )
 
 @Service
 @Transactional(readOnly = true)
 class MemberQueryService(
-    private val jdbc: JdbcClient,
+    private val members: MemberRepository,
 ) {
-    fun credentials(email: String): Pair<Long, String>? =
-        jdbc
-            .sql("SELECT member_id, password FROM member WHERE email = ? LIMIT 2")
-            .param(email)
-            .query { row, _ -> row.getLong("member_id") to row.getString("password") }
-            .list()
-            .singleOrNull()
+    fun credentials(email: String): Pair<Long, String>? = members.findByEmail(email)?.let { it.id to it.password }
 
     fun access(id: Long): MemberAccess? =
-        jdbc
-            .sql(
-                """SELECT role, status, SHA2(CONCAT(password, CHAR(58), access_revision), 256) AS credential_stamp
-                    FROM member WHERE member_id = ?""",
-            ).param(id)
-            .query { row, _ ->
-                MemberAccess(id, row.getString("role"), row.getString("status"), row.getString("credential_stamp"))
-            }.optional()
-            .orElse(null)
+        members.findAccessById(id)?.let { member ->
+            val credentials = "${member.password}:${member.accessRevision}"
+            val digest = MessageDigest.getInstance("SHA-256").digest(credentials.toByteArray())
+            MemberAccess(member.id, member.role, member.status, HexFormat.of().formatHex(digest))
+        }
 }

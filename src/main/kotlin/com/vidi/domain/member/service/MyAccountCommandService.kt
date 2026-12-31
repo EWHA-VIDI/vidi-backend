@@ -15,17 +15,6 @@ class MyAccountCommandService(
     private val jdbc: JdbcClient,
     private val encoder: PasswordEncoder,
 ) {
-    fun rename(
-        id: Long,
-        name: String,
-    ) {
-        jdbc
-            .sql("UPDATE member SET name=? WHERE member_id=? AND status='ACTIVE'")
-            .param(name.trim())
-            .param(id)
-            .update()
-    }
-
     fun changePassword(
         id: Long,
         input: ChangePasswordRequest,
