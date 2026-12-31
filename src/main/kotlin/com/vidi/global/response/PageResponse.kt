@@ -3,6 +3,9 @@ package com.vidi.global.response
 import com.fasterxml.jackson.annotation.JsonPropertyOrder
 import org.springframework.data.domain.Page
 
+// page × size가 Int 범위를 넘으면 JPA 조회가 예외를 던져 500이 된다.
+const val MAX_PAGE_NUMBER = 1_000_000L
+
 @JsonPropertyOrder("content", "page", "size", "totalElements", "totalPages", "hasNext")
 data class PageResponse<T>(
     val content: List<T>,

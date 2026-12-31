@@ -95,12 +95,23 @@ class CandidateControllerTest
 
         @Test
         fun `상태와 페이지 값이 올바르지 않으면 400과 필드를 알려준다`() {
-            listOf("status" to "FORWARD", "page" to "-1", "size" to "0", "size" to "101").forEach { param ->
+            listOf(
+                "status" to "FORWARD",
+                "page" to "-1",
+                "page" to "1000001",
+                "size" to "0",
+                "size" to "101",
+            ).forEach { param ->
                 val (status, body) = request(BASE_PATH, fixture.admin, param)
                 status shouldBe 400
                 body["code"].asString() shouldBe "INVALID_INPUT"
                 body["errors"][0]["field"].asString() shouldBe param.first
             }
+        }
+
+        @Test
+        fun `가장 큰 페이지 번호와 크기로 조회해도 빈 목록이다`() {
+            ok(BASE_PATH, "page" to "1000000", "size" to "100")["content"].size() shouldBe 0
         }
 
         @Test
@@ -122,9 +133,11 @@ class CandidateControllerTest
             created: Set<Long>,
             status: String? = null,
         ): List<JsonNode> {
-            val params = listOfNotNull("size" to "100", status?.let { "status" to it })
-            return ok(BASE_PATH, *params.toTypedArray())["content"]
-                .toList()
+            val params = listOfNotNull("size" to "100", status?.let { "status" to it }).toTypedArray()
+            val first = ok(BASE_PATH, *params)
+            val rest = (1 until first["totalPages"].asInt()).map { ok(BASE_PATH, "page" to "$it", *params) }
+            return (listOf(first) + rest)
+                .flatMap { it["content"].toList() }
                 .filter { it["candidateId"].asLong() in created }
         }
 
