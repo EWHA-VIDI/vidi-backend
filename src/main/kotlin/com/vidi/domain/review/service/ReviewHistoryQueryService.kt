@@ -32,12 +32,7 @@ class ReviewHistoryQueryService(
         to: LocalDate?,
         pageable: Pageable,
     ): PageResponse<ReviewHistoryResponse> {
-        if (from != null && to != null && from > to) {
-            throw BusinessException(
-                ErrorCode.INVALID_INPUT,
-                listOf(FieldError("to", "검토일 끝은 시작보다 빠를 수 없습니다.")),
-            )
-        }
+        validatePeriod(from, to)
         val reviews =
             candidateReviewRepository.findProcessed(
                 status = decision?.entityStatus,
@@ -64,9 +59,29 @@ class ReviewHistoryQueryService(
         }
     }
 
+    private fun validatePeriod(
+        from: LocalDate?,
+        to: LocalDate?,
+    ) {
+        // LocalDate는 +999999999-12-31도 받지만 UTC로 바꾸거나 DB에 넘길 때 예외가 난다.
+        val errors =
+            listOf("from" to from, "to" to to)
+                .filter { (_, date) -> date != null && date.year !in 1..MAX_YEAR }
+                .map { (field, _) -> FieldError(field, "연도는 0001~9999여야 합니다.") }
+                .ifEmpty {
+                    if (from != null && to != null && from > to) {
+                        listOf(FieldError("to", "검토일 끝은 시작보다 빠를 수 없습니다."))
+                    } else {
+                        emptyList()
+                    }
+                }
+        if (errors.isNotEmpty()) throw BusinessException(ErrorCode.INVALID_INPUT, errors)
+    }
+
     private fun startOfDay(date: LocalDate): Instant = date.atStartOfDay(DISPLAY_ZONE).toInstant()
 
     private companion object {
+        const val MAX_YEAR = 9999
         val DISPLAY_ZONE: ZoneId = ZoneId.of("Asia/Seoul")
     }
 }

@@ -164,6 +164,8 @@ class ReviewControllerTest
                 listOf("decision" to "PENDING") to "decision",
                 listOf("from" to "2026/11/05") to "from",
                 listOf("from" to "2026-11-06", "to" to "2026-11-05") to "to",
+                listOf("from" to "+99999-01-01") to "from",
+                listOf("to" to "+999999999-12-31") to "to",
                 listOf("size" to "101") to "size",
                 listOf("page" to "-1") to "page",
                 listOf("page" to "1000001") to "page",
@@ -211,9 +213,15 @@ class ReviewControllerTest
             created: Set<Long>,
             vararg params: Pair<String, String>,
         ): List<JsonNode> {
-            val (status, body) = request(historyRequest("size" to "100", *params), fixture.admin)
-            status shouldBe 200
-            return body["content"].toList().filter { it["reviewId"].asLong() in created }
+            fun page(number: Int): JsonNode {
+                val builder = historyRequest("page" to "$number", "size" to "100", *params)
+                val (status, body) = request(builder, fixture.admin)
+                status shouldBe 200
+                return body
+            }
+            val first = page(0)
+            val pages = listOf(first) + (1 until first["totalPages"].asInt()).map(::page)
+            return pages.flatMap { it["content"].toList() }.filter { it["reviewId"].asLong() in created }
         }
 
         private fun historyRequest(vararg params: Pair<String, String>): MockHttpServletRequestBuilder =
