@@ -16,10 +16,4 @@ class CandidateErrorDocs :
             listOf(ErrorCode.INVALID_INPUT, ErrorCode.UNAUTHORIZED, ErrorCode.FORBIDDEN),
             FieldError("size", "페이지 크기는 100 이하여야 합니다."),
         ),
-        ApiErrors(
-            HttpMethod.GET,
-            "/api/admin/candidates/{candidateId}",
-            listOf(ErrorCode.INVALID_INPUT, ErrorCode.UNAUTHORIZED, ErrorCode.FORBIDDEN, ErrorCode.NOT_FOUND),
-            FieldError("candidateId", "형식이 올바르지 않습니다."),
-        ),
     )

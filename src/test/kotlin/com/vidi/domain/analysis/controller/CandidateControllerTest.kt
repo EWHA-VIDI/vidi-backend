@@ -1,8 +1,6 @@
 package com.vidi.domain.analysis.controller
 
 import com.vidi.domain.analysis.entity.AnalysisRunStatus
-import com.vidi.domain.analysis.entity.ClusterSignal
-import com.vidi.domain.analysis.entity.SignalType
 import com.vidi.domain.member.entity.Member
 import com.vidi.domain.review.entity.CandidateReviewStatus
 import com.vidi.support.CandidateFixture
@@ -23,7 +21,6 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.transaction.annotation.Transactional
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
-import java.math.BigDecimal
 import java.time.Duration
 
 @SpringBootTest
@@ -91,61 +88,9 @@ class CandidateControllerTest
         }
 
         @Test
-        fun `검토 대기 후보의 상세는 수정할 수 있고 공개된 같은 제품 후보만 보여준다`() {
-            val cluster = fixture.cluster("0.7800").also(fixture::pending)
-            val sibling = fixture.cluster().also(fixture::pending)
-            fixture.cluster(status = AnalysisRunStatus.RUNNING).also(fixture::pending)
-            fixture.cluster(product = fixture.otherProduct).also(fixture::pending)
-            fixture.persist(ClusterSignal(cluster, SignalType.CROSS_VIDEO, BigDecimal("0.8100")))
-
-            val body = ok("$BASE_PATH/${cluster.id}")
-
-            body["score"].asInt() shouldBe 78
-            body["detectedAt"].asString() shouldBe CandidateFixture.FINISHED.toString()
-            body["reviewStatus"].asString() shouldBe "PENDING"
-            body["readOnly"].asBoolean() shouldBe false
-            body["review"].isNull shouldBe true
-            body["sameProductClusters"].toList().map { it["candidateId"].asLong() } shouldContainExactly
-                listOf(sibling.id)
-            body["signals"]["account"]["score"].asInt() shouldBe 81
-            body["graph"]["moreVideoCount"].asInt() shouldBe 0
-        }
-
-        @Test
-        fun `처리한 후보의 상세는 읽기 전용이고 검토 결과를 보여준다`() {
-            val cluster = fixture.cluster()
-            val review = fixture.reviewed(cluster, CandidateReviewStatus.EXCLUDE)
-
-            val body = ok("$BASE_PATH/${cluster.id}")
-
-            body["reviewStatus"].asString() shouldBe "EXCLUDED"
-            body["readOnly"].asBoolean() shouldBe true
-            with(body["review"]) {
-                get("reviewId").asLong() shouldBe review.id
-                get("decision").asString() shouldBe "EXCLUDE"
-                get("comment").asString() shouldBe "계정 반복 패턴이 뚜렷함"
-                get("reviewerName").asString() shouldBe "서지안"
-                get("reviewedAt").asString() shouldBe CandidateFixture.PROCESSED.toString()
-            }
-        }
-
-        @Test
-        fun `없는 후보와 공개 전 실행의 후보는 404다`() {
-            val running = fixture.cluster(status = AnalysisRunStatus.RUNNING).also(fixture::pending)
-
-            listOf(running.id, Long.MAX_VALUE).forEach { id ->
-                val (status, body) = request("$BASE_PATH/$id", fixture.admin)
-                status shouldBe 404
-                body["code"].asString() shouldBe "NOT_FOUND"
-            }
-        }
-
-        @Test
         fun `조사관은 403이고 토큰이 없으면 401이다`() {
-            listOf(BASE_PATH, "$BASE_PATH/1").forEach { path ->
-                request(path, fixture.investigator).first shouldBe 403
-                request(path, null).first shouldBe 401
-            }
+            request(BASE_PATH, fixture.investigator).first shouldBe 403
+            request(BASE_PATH, null).first shouldBe 401
         }
 
         @Test
@@ -161,15 +106,15 @@ class CandidateControllerTest
         @Test
         fun `API 문서에 필수 필드와 오류 응답이 나온다`() {
             val doc = mockMvc.call(mapper, get("/v3/api-docs")).second
-            val detail = doc["paths"]["$BASE_PATH/{candidateId}"]["get"]
+            val list = doc["paths"][BASE_PATH]["get"]
 
-            detail["summary"].asString() shouldBe "탐지 후보 상세 조회"
-            val notFound = detail["responses"]["404"]["content"]["application/json"]["example"]
-            notFound["code"].asString() shouldBe "NOT_FOUND"
-            detail["responses"]["200"]["content"].has("application/json") shouldBe true
-            val schema = doc["components"]["schemas"]["CandidateDetailResponse"]
+            list["summary"].asString() shouldBe "탐지 후보 목록 조회"
+            val forbidden = list["responses"]["403"]["content"]["application/json"]["example"]
+            forbidden["code"].asString() shouldBe "FORBIDDEN"
+            list["responses"]["200"]["content"].has("application/json") shouldBe true
+            val schema = doc["components"]["schemas"]["CandidateSummaryResponse"]
             schema["required"].toList().map { it.asString() } shouldContainAll
-                listOf("candidateId", "signals", "graph")
+                listOf("candidateId", "score", "reviewStatus")
         }
 
         // 로컬 DB에 남은 데이터는 빼고 테스트가 만든 후보만 본다.

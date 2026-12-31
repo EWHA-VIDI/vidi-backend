@@ -24,10 +24,6 @@ class ReviewQueryService(
             .findAllByClusterIdInAndStatus(clusterIds, CandidateReviewStatus.FORWARD)
             .mapTo(mutableSetOf()) { it.clusterId }
 
-    fun getReview(clusterId: Long): CandidateReview =
-        candidateReviewRepository.findByClusterId(clusterId)
-            ?: throw BusinessException(ErrorCode.NOT_FOUND, message = "review of candidate $clusterId not found")
-
     fun getReviews(clusterIds: Collection<Long>): Map<Long, CandidateReview> =
         candidateReviewRepository.findAllByClusterIdIn(clusterIds).associateBy { it.clusterId }
 }
