@@ -41,7 +41,7 @@ class SignupService(
         } catch (e: DuplicateKeyException) {
             throw BusinessException(ErrorCode.EMAIL_ALREADY_USED, cause = e)
         }
-        return application(lastId(), input.document)
+        return application(lastId(), requireNotNull(input.document))
     }
 
     @Transactional
@@ -58,7 +58,7 @@ class SignupService(
                 .param(id)
                 .update()
         if (changed != 1) throw BusinessException(ErrorCode.CONFLICT)
-        return application(id, input.document)
+        return application(id, requireNotNull(input.document))
     }
 
     private fun application(

@@ -37,7 +37,7 @@ class SignupEmailService(
                 """INSERT INTO signup_email_verification(email,code_hash,sent_at,expires_at) VALUES(?,'',?,?)
             ON DUPLICATE KEY UPDATE email=email""",
             ).param(email)
-            .param(Timestamp.from(now.minusSeconds(COOLDOWN)))
+            .param(Timestamp.from(now.minusSeconds(COOLDOWN + 1)))
             .param(Timestamp.from(now))
             .update()
         val last =
