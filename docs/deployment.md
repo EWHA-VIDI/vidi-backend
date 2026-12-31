@@ -33,7 +33,7 @@ FE Nginx는 SPA fallback과 `/api/` 프록시, Docker DNS의 백엔드 주소 �
 
 | 위치           | 값과 용도                                                                                        |
 | -------------- | ------------------------------------------------------------------------------------------------ |
-| BE 실행 환경   | SPRING_PROFILES_ACTIVE=prod, DB_HOST, DB_USERNAME, DB_PASSWORD, JWT_SECRET, JWT_ACCESS_TOKEN_EXPIRATION, CORS_ALLOWED_ORIGINS |
+| BE 실행 환경   | SPRING_PROFILES_ACTIVE=prod, `.env.example`의 `# 로컬 전용` 위에 있는 모든 키                    |
 | FE 빌드 공개값 | VITE_API_BASE_URL=/api                                                                           |
 | 배포 설정     | org secret AWS_ACCOUNT_ID (배포할 AWS 계정 ID), production Environment(배포 브랜치 main)          |
 
