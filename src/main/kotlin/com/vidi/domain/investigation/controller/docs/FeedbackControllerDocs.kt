@@ -9,7 +9,6 @@ import jakarta.validation.constraints.Min
 
 private const val MAX_PAGE_SIZE = 100L
 
-// 구현 메서드에만 제약을 붙이면 Hibernate Validator가 거부하므로 파라미터 제약은 여기에 둔다.
 interface FeedbackControllerDocs {
     @Operation(
         summary = "피드백 목록 조회",
