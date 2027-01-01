@@ -55,4 +55,15 @@ class Video(
     @Column(name = "collected_at", nullable = false)
     var collectedAt: Instant = collectedAt
         protected set
+
+    /** 다시 수집한 값으로 바꾼다. 처음 수집한 주제는 그대로 둔다. */
+    fun refresh(
+        title: String,
+        commentCount: Int?,
+        collectedAt: Instant,
+    ) {
+        this.title = title
+        this.commentCount = commentCount
+        this.collectedAt = collectedAt
+    }
 }
