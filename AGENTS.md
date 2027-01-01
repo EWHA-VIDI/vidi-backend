@@ -35,3 +35,10 @@ VIDI는 유튜브 댓글의 조직적 바이럴 의심 패턴을 근거와 함�
 - docs/rules/21-entity-dto.md
 - docs/rules/22-flyway.md
 - docs/rules/23-testing.md
+
+## 선택 실행 스킬
+
+사용자가 선택한 작업에만 사용한다. Codex에서는 `$스킬명`, Claude Code에서는 `/스킬명` 뒤에 대상 API·기능·PR을 적는다. 경로는 저장소 루트 기준이다.
+
+- [`assess-harness`](.agents/skills/assess-harness/SKILL.md) — 병합 PR에서 반복된 문제를 분석해 작업 지침 개선안을 제안한다.
+- [`review-api`](.agents/skills/review-api/SKILL.md) — 백엔드 API 변경의 계약, 권한과 데이터 영향을 검토한다.
