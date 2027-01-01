@@ -9,21 +9,23 @@ PR 생성, 제목·본문 수정, Draft를 Ready로 바꾸기 직전에 사용�
 
 ### 1. 항목 수집
 
-템플릿의 `- [ ]` 항목을 빠짐없이 목록으로 만든다. 아래 표에 없는 항목이 생겼어도 같은 기준으로 확인한다.
+템플릿의 `- [ ]` 항목을 빠짐없이 목록으로 만든다. 아래 표에 없는 항목이 생겼어도 같은 기준으로 확인한다. API 변경 사항, DB 변경 사항, 설정·환경변수 변경처럼 체크박스가 아닌 필수 작성 칸도 비워 두지 않고 없으면 "해당 없음"을 적는다.
+
+PR의 실제 base 브랜치를 확인해 아래 명령의 `<base>`로 쓴다. 기존 PR 본문을 고칠 때는 이미 체크된 항목도 다시 확인하고 근거가 없으면 체크를 해제한다.
 
 ### 2. 항목별 확인
 
 | 항목 | 확인 방법 |
 |---|---|
-| `./gradlew build`, `./gradlew test` | AGENTS.md의 검사 명령을 실행하고 각 작업의 결과를 확인한다. 마지막 커밋 이후에 실행한 결과만 인정한다. |
+| `./gradlew build`, `./gradlew test` | AGENTS.md의 검사 명령을 실행하고 각 작업의 결과를 확인한다. 커밋하지 않은 변경이 없는 상태에서 현재 HEAD로 실행한 결과만 인정한다. 테스트 작업이 SKIPPED나 NO-SOURCE이면 통과로 보지 않는다. |
 | 신규·변경 로직 테스트 | 변경한 로직마다 그 동작을 검증하는 테스트가 있는지 diff에서 확인한다. |
-| Swagger 또는 Postman 확인 | API 변경이 있으면 실행한 서버에 실제로 요청한 엔드포인트, 상태 코드, 확인한 필드를 적는다. 민감한 본문과 토큰은 남기지 않는다. |
-| PR 제목 | `node scripts/conventions.cjs "<제목>"`이 통과하는지 확인한다. |
-| 커밋 메시지 | `git log --format=%s origin/develop..HEAD`의 각 줄을 같은 스크립트로 확인한다. |
-| 브랜치명 | 현재 브랜치가 `type/VIDI-번호-영문-kebab-case`인지 확인한다. |
-| base 브랜치 | develop인지 확인한다. 쌓인 PR이라 base가 다르면 체크하지 않고 이유와 머지 순서를 적는다. |
-| 담당자·Label, 리뷰어 | PR을 만든 뒤 `gh pr view --json assignees,labels,reviewRequests`로 확인한다. 리뷰어를 누구로 지정할지 모르면 사용자에게 묻는다. |
-| 민감 정보 | `git diff origin/develop...HEAD`에서 추가된 줄의 비밀번호, 토큰, 키, 개인 환경 파일을 검색한다. 찾은 값은 보고서에 옮기지 않는다. |
+| Swagger 또는 Postman 확인 | API 변경이 있으면 Swagger UI나 Postman으로 실행한 서버에 요청한 경우에만 체크하고, 사용한 도구와 엔드포인트, 상태 코드, 확인한 필드를 적는다. 민감한 본문과 토큰은 남기지 않는다. |
+| PR 제목 | `node scripts/conventions.cjs "<제목>"`이 통과하는지 확인한다. 이 스크립트는 `PR_TITLE` 환경변수를 인자보다 먼저 읽으므로 그 변수가 비어 있을 때 실행한다. |
+| 커밋 메시지 | `git log --format=%s origin/<base>..HEAD`의 각 줄을 같은 스크립트로 확인한다. |
+| 브랜치명 | 현재 브랜치가 `type/VIDI-번호-영문-kebab-case`인지 확인한다. release 브랜치는 `release/x.y.z`를 따른다. |
+| base 브랜치 | develop인지 확인한다. hotfix와 release는 docs/rules/00-git-convention.md의 예외를 따른다. 쌓인 PR이라 base가 다르면 체크하지 않고 이유와 머지 순서를 적는다. |
+| 담당자·Label, 리뷰어 | PR을 만든 뒤 `gh pr view --json author,assignees,labels,reviewRequests,reviews`로 담당자가 작성자인지, 작성자를 뺀 팀원이 모두 리뷰 요청을 받았거나 리뷰했는지 확인한다. 팀원 명단을 모르면 사용자에게 묻는다. |
+| 민감 정보 | `git diff origin/<base>...HEAD`에서 추가된 줄의 비밀번호, 토큰, 키, 개인 환경 파일을 검색한다. 찾은 값은 보고서에 옮기지 않는다. |
 
 API 변경이 있으면 본문의 API 변경 사항 표를 채우기 전에 review-api의 계약 확인 결과를 반영한다.
 
