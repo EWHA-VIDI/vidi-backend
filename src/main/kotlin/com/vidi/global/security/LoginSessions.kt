@@ -21,6 +21,7 @@ class LoginSessions(
 ) {
     private class Login(
         val memberId: Long,
+        val credentialStamp: String,
         val subject: String,
         val csrf: String,
     )
@@ -32,7 +33,7 @@ class LoginSessions(
     ): AuthSessionResponse {
         request.getSession(false)?.invalidate()
         // JWT에는 세션 쿠키 값과 독립적인 식별자만 넣는다.
-        val login = Login(member.id, UUID.randomUUID().toString(), UUID.randomUUID().toString())
+        val login = Login(member.id, member.credentialStamp, UUID.randomUUID().toString(), UUID.randomUUID().toString())
         request.session.setAttribute(KEY, login)
         cookie(response, "XSRF-TOKEN", login.csrf)
         return AuthSessionResponse(jwt.createAccessToken(login.subject), member.role, member.status)
@@ -41,11 +42,15 @@ class LoginSessions(
     fun current(
         request: HttpServletRequest,
         subject: String,
-    ): MemberAccess? = login(request)?.takeIf { it.subject == subject }?.let { members.access(it.memberId) }
+    ): MemberAccess? = login(request)?.takeIf { it.subject == subject }?.let(::currentMember)
 
     fun refresh(request: HttpServletRequest): AuthSessionResponse {
         val login = verified(request) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
-        val member = members.access(login.memberId) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
+        val member =
+            currentMember(login) ?: run {
+                request.getSession(false)?.invalidate()
+                throw BusinessException(ErrorCode.UNAUTHORIZED)
+            }
         request.changeSessionId()
         return AuthSessionResponse(jwt.createAccessToken(login.subject), member.role, member.status)
     }
@@ -58,6 +63,11 @@ class LoginSessions(
         request.getSession(false)?.invalidate()
         cookie(response, "VIDI_SESSION", "")
         cookie(response, "XSRF-TOKEN", "")
+    }
+
+    private fun currentMember(login: Login): MemberAccess? {
+        val member = members.access(login.memberId)
+        return member?.takeIf { it.credentialStamp == login.credentialStamp }
     }
 
     private fun login(request: HttpServletRequest) = request.getSession(false)?.getAttribute(KEY) as? Login

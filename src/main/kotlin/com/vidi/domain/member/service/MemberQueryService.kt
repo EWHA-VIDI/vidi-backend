@@ -8,6 +8,7 @@ data class MemberAccess(
     val id: Long,
     val role: String,
     val status: String,
+    val credentialStamp: String,
 )
 
 @Service
@@ -25,9 +26,10 @@ class MemberQueryService(
 
     fun access(id: Long): MemberAccess? =
         jdbc
-            .sql("SELECT role, status FROM member WHERE member_id = ?")
+            .sql("SELECT role, status, SHA2(password, 256) AS credential_stamp FROM member WHERE member_id = ?")
             .param(id)
-            .query { row, _ -> MemberAccess(id, row.getString("role"), row.getString("status")) }
-            .optional()
+            .query { row, _ ->
+                MemberAccess(id, row.getString("role"), row.getString("status"), row.getString("credential_stamp"))
+            }.optional()
             .orElse(null)
 }
