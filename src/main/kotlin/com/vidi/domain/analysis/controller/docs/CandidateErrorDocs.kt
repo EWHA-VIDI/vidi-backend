@@ -1,0 +1,19 @@
+package com.vidi.domain.analysis.controller.docs
+
+import com.vidi.global.config.ApiErrors
+import com.vidi.global.config.ErrorResponseDocs
+import com.vidi.global.error.ErrorCode
+import com.vidi.global.response.ErrorResponse.FieldError
+import io.swagger.v3.oas.models.PathItem.HttpMethod
+import org.springframework.stereotype.Component
+
+@Component
+class CandidateErrorDocs :
+    ErrorResponseDocs(
+        ApiErrors(
+            HttpMethod.GET,
+            "/api/admin/candidates",
+            listOf(ErrorCode.INVALID_INPUT, ErrorCode.UNAUTHORIZED, ErrorCode.FORBIDDEN),
+            FieldError("size", "페이지 크기는 100 이하여야 합니다."),
+        ),
+    )

@@ -13,8 +13,11 @@ import jakarta.persistence.Table
 import java.math.BigDecimal
 
 /**
- * 바이럴 의심 군집.
+ * 바이럴 의심 군집. baselineEarlyShare는 후보에 들지 않은 같은 제품 댓글의 집중 구간 비율이다.
+ *
+ * 파이프라인이 정한 값을 그대로 받는 생성자라 LongParameterList를 이 클래스에서만 끈다.
  */
+@Suppress("LongParameterList")
 @Entity
 @Table(name = "suspect_cluster")
 class SuspectCluster(
@@ -24,6 +27,7 @@ class SuspectCluster(
     accountCount: Int,
     commentCount: Int,
     videoCount: Int,
+    baselineEarlyShare: BigDecimal? = null,
 ) : BaseCreatedEntity() {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -54,5 +58,9 @@ class SuspectCluster(
 
     @Column(name = "video_count", nullable = false)
     var videoCount: Int = videoCount
+        protected set
+
+    @Column(name = "baseline_early_share", precision = 3, scale = 2)
+    var baselineEarlyShare: BigDecimal? = baselineEarlyShare
         protected set
 }

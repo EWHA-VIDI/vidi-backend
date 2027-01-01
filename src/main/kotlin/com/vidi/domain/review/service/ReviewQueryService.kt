@@ -23,4 +23,7 @@ class ReviewQueryService(
         candidateReviewRepository
             .findAllByClusterIdInAndStatus(clusterIds, CandidateReviewStatus.FORWARD)
             .mapTo(mutableSetOf()) { it.clusterId }
+
+    fun getReviews(clusterIds: Collection<Long>): Map<Long, CandidateReview> =
+        candidateReviewRepository.findAllByClusterIdIn(clusterIds).associateBy { it.clusterId }
 }

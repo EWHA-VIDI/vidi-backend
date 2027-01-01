@@ -12,13 +12,14 @@ import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 
 /**
- * 제품 사전의 제품.
+ * 제품 사전의 제품. dictionaryId는 제품 사전 파일의 ID(P0001)다.
  */
 @Entity
 @Table(name = "product")
 class Product(
     category: Category,
     name: String,
+    dictionaryId: String? = null,
 ) : BaseTimeEntity() {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -33,5 +34,9 @@ class Product(
 
     @Column(name = "name", nullable = false, length = 50)
     var name: String = name
+        protected set
+
+    @Column(name = "dictionary_id", length = 20, unique = true)
+    var dictionaryId: String? = dictionaryId
         protected set
 }

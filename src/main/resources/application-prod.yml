@@ -4,6 +4,12 @@ spring:
     username: "${DB_USERNAME}"
     password: "${DB_PASSWORD}"
 
+vidi:
+  ingest:
+    enabled: true
+    data-bucket: "${S3_DATA_BUCKET}"
+    queue-url: "${SQS_INGEST_QUEUE_URL}"
+
 springdoc:
   api-docs:
     enabled: false

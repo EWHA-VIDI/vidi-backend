@@ -1,4 +1,8 @@
 spring:
+  cloud:
+    aws:
+      region:
+        static: ap-northeast-2
   application:
     name: vidi-backend
   profiles:
@@ -30,6 +34,8 @@ management:
         enabled: true
 
 vidi:
+  ingest:
+    enabled: false
   security:
     jwt:
       secret: "${JWT_SECRET}"
