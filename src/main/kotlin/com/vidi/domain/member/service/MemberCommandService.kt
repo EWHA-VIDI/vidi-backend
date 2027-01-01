@@ -7,12 +7,12 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 
 @Service
-class MemberLoginService(
+class MemberCommandService(
     private val members: MemberRepository,
     private val clock: Clock,
 ) {
     @Transactional
-    fun record(id: Long) {
+    fun recordLogin(id: Long) {
         members.findByIdOrNull(id)?.recordLogin(clock.instant())
     }
 }

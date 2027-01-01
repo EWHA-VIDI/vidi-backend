@@ -3,6 +3,7 @@ package com.vidi.global.security
 import com.vidi.domain.member.entity.MemberRole
 import com.vidi.domain.member.entity.MemberStatus
 import com.vidi.domain.member.service.MemberAccess
+import com.vidi.domain.member.service.MemberCommandService
 import com.vidi.domain.member.service.MemberQueryService
 import com.vidi.global.logging.TraceIdFilter
 import com.vidi.support.MutableClock
@@ -10,6 +11,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.Mockito.doNothing
 import org.mockito.Mockito.doReturn
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -56,6 +58,9 @@ class SecurityConfigTests
         @MockitoBean
         private lateinit var members: MemberQueryService
 
+        @MockitoBean
+        private lateinit var memberCommands: MemberCommandService
+
         @Autowired
         private lateinit var clock: MutableClock
 
@@ -71,8 +76,22 @@ class SecurityConfigTests
             clock.now = Instant.parse("2026-01-01T00:00:00Z")
         }
 
+        @Test
+        fun `스웨거 응답은 enum 필드의 가능한 값을 자동으로 노출한다`() {
+            val fields = "$.components.schemas.AuthSessionResponse.properties"
+            mockMvc
+                .perform(get("/v3/api-docs"))
+                .andExpect(status().isOk)
+                .andExpect(
+                    jsonPath("$fields.role.enum[0]").value("ADMIN"),
+                ).andExpect(
+                    jsonPath("$fields.role.enum[1]").value("INVESTIGATOR"),
+                ).andExpect(jsonPath("$fields.status.enum.length()").value(4))
+        }
+
         private fun login(): Triple<MockHttpSession, String, String> {
             doReturn(42L to passwordEncoder.encode("sample")).`when`(members).credentials("demo@example.org")
+            doNothing().`when`(memberCommands).recordLogin(42L)
             setStatus("ACTIVE")
             val result =
                 mockMvc

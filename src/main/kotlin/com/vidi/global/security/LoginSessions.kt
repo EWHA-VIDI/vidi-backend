@@ -7,6 +7,7 @@ import com.vidi.global.error.BusinessException
 import com.vidi.global.error.ErrorCode
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import jakarta.servlet.http.HttpSession
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpHeaders
 import org.springframework.http.ResponseCookie
@@ -45,17 +46,33 @@ class LoginSessions(
 
     fun refresh(request: HttpServletRequest): AuthSessionResponse {
         val login = verified(request) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
-        val member = members.access(login.memberId) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
-        rotateSession(request)
-        return AuthSessionResponse(jwt.createAccessToken(login.subject), member.role, member.status)
+        val session = requireSession(request)
+        val requestedId = request.requestedSessionId ?: session.id
+        return synchronized(login) {
+            // 겹친 요청은 이미 교체된 ID로 다시 회전하지 않는다. 거절 응답은 쿠키를 변경하지 않는다.
+            try {
+                refreshSession(request, session, login, requestedId)
+            } catch (ex: IllegalStateException) {
+                throw BusinessException(ErrorCode.UNAUTHORIZED, cause = ex)
+            }
+        }
     }
 
-    private fun rotateSession(request: HttpServletRequest) {
-        try {
-            request.changeSessionId()
-        } catch (ex: IllegalStateException) {
-            throw BusinessException(ErrorCode.UNAUTHORIZED, cause = ex)
+    private fun requireSession(request: HttpServletRequest): HttpSession =
+        request.getSession(false) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
+
+    private fun refreshSession(
+        request: HttpServletRequest,
+        session: HttpSession,
+        login: Login,
+        requestedId: String,
+    ): AuthSessionResponse {
+        if (session.id != requestedId || session.getAttribute(KEY) !== login) {
+            throw BusinessException(ErrorCode.UNAUTHORIZED)
         }
+        val member = members.access(login.memberId) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
+        request.changeSessionId()
+        return AuthSessionResponse(jwt.createAccessToken(login.subject), member.role, member.status)
     }
 
     fun logout(
