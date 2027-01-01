@@ -13,6 +13,7 @@ import org.mockito.Mockito
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.mail.MailSendException
 import org.springframework.mail.SimpleMailMessage
 import org.springframework.mail.javamail.JavaMailSender
 import org.springframework.mock.web.MockMultipartFile
@@ -32,6 +33,16 @@ class SignupFlowTest
         @MockitoBean lateinit var sender: JavaMailSender
 
         @MockitoBean lateinit var documents: ApplicationDocuments
+
+        @Test
+        fun `메일 발송 실패는 내부 예외 대신 메일 사용 불가 오류로 응답한다`() {
+            Mockito
+                .doThrow(MailSendException("smtp failure"))
+                .`when`(sender)
+                .send(Mockito.any(SimpleMailMessage::class.java))
+            val error = shouldThrow<BusinessException> { emails.send("mail-fail@example.org") }
+            error.errorCode shouldBe ErrorCode.MAIL_UNAVAILABLE
+        }
 
         @Test
         fun `첫 인증 메일과 일회용 인증으로 심사 대기 회원을 만든다`() {

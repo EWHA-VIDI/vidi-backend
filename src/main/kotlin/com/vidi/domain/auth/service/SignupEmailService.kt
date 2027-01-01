@@ -6,6 +6,7 @@ import com.vidi.global.error.ErrorCode
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.mail.MailException
 import org.springframework.mail.SimpleMailMessage
 import org.springframework.mail.javamail.JavaMailSender
 import org.springframework.security.crypto.password.PasswordEncoder
@@ -57,15 +58,26 @@ class SignupEmailService(
             .param(Timestamp.from(now.plusSeconds(CODE_TTL)))
             .param(email)
             .update()
+        sendMessage(email, code)
+    }
+
+    private fun sendMessage(
+        email: String,
+        code: String,
+    ) {
         val sender = mail.ifAvailable ?: throw BusinessException(ErrorCode.MAIL_UNAVAILABLE)
-        sender.send(
-            SimpleMailMessage().apply {
-                setTo(email)
-                if (this@SignupEmailService.from.isNotBlank()) setFrom(this@SignupEmailService.from)
-                subject = "VIDI 가입 이메일 인증"
-                text = "인증 코드는 ${code}입니다. 5분 안에 입력해 주세요."
-            },
-        )
+        try {
+            sender.send(
+                SimpleMailMessage().apply {
+                    setTo(email)
+                    if (this@SignupEmailService.from.isNotBlank()) setFrom(this@SignupEmailService.from)
+                    subject = "VIDI 가입 이메일 인증"
+                    text = "인증 코드는 ${code}입니다. 5분 안에 입력해 주세요."
+                },
+            )
+        } catch (ex: MailException) {
+            throw BusinessException(ErrorCode.MAIL_UNAVAILABLE, cause = ex)
+        }
     }
 
     private fun checkEmailAvailable(email: String) {
