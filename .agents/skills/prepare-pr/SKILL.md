@@ -20,7 +20,7 @@ PR의 실제 base 브랜치를 확인해 아래 명령의 `<base>`로 쓴다. �
 | `./gradlew build`, `./gradlew test` | AGENTS.md의 검사 명령을 실행하고 각 작업의 결과를 확인한다. 커밋하지 않은 변경이 없는 상태에서 현재 HEAD로 실행한 결과만 인정한다. 테스트 작업이 SKIPPED나 NO-SOURCE이면 통과로 보지 않는다. |
 | 신규·변경 로직 테스트 | 변경한 로직마다 그 동작을 검증하는 테스트가 있는지 diff에서 확인한다. |
 | Swagger 또는 Postman 확인 | API 변경이 있으면 Swagger UI나 Postman으로 실행한 서버에 요청한 경우에만 체크하고, 사용한 도구와 엔드포인트, 상태 코드, 확인한 필드를 적는다. 민감한 본문과 토큰은 남기지 않는다. |
-| PR 제목 | `node scripts/conventions.cjs "<제목>"`이 통과하는지 확인한다. 이 스크립트는 `PR_TITLE` 환경변수를 인자보다 먼저 읽으므로 그 변수가 비어 있을 때 실행한다. |
+| PR 제목 | `node scripts/conventions.cjs "<제목>"`이 통과하는지 확인한다. 이 스크립트는 `PR_TITLE` 환경변수를 인자보다 먼저 읽으므로 그 변수를 설정하지 않은 상태에서 실행한다. 빈 문자열로 두면 빈 제목을 검사한다. |
 | 커밋 메시지 | `git log --format=%s origin/<base>..HEAD`의 각 줄을 같은 스크립트로 확인한다. |
 | 브랜치명 | 현재 브랜치가 `type/VIDI-번호-영문-kebab-case`인지 확인한다. release 브랜치는 `release/x.y.z`를 따른다. |
 | base 브랜치 | develop인지 확인한다. hotfix와 release는 docs/rules/00-git-convention.md의 예외를 따른다. 쌓인 PR이라 base가 다르면 체크하지 않고 이유와 머지 순서를 적는다. |
