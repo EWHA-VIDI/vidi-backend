@@ -17,7 +17,8 @@ CREATE TABLE member (
     created_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (member_id),
-    UNIQUE KEY uk_member_login_id (login_id)
+    UNIQUE KEY uk_member_login_id (login_id),
+    UNIQUE KEY uk_member_email (email)
 );
 
 CREATE TABLE member_application (
@@ -101,7 +102,7 @@ CREATE TABLE video (
 CREATE TABLE comment (
     comment_id        VARCHAR(67) NOT NULL COMMENT '가명 댓글 ID',
     video_id          VARCHAR(20) NOT NULL,
-    author_channel_id VARCHAR(67) NOT NULL COMMENT '가명 채널 ID',
+    author_channel_id VARCHAR(67) NULL     COMMENT '가명 채널 ID, 작성자 정보가 없으면 NULL',
     parent_comment_id VARCHAR(67) NULL     COMMENT '답글일 때만 입력, FK 없음',
     content           TEXT        NOT NULL,
     like_count        INT         NOT NULL DEFAULT 0,
@@ -146,7 +147,7 @@ CREATE TABLE cluster_member (
     cluster_id        BIGINT      NOT NULL,
     comment_id        VARCHAR(67) NOT NULL,
     PRIMARY KEY (cluster_member_id),
-    UNIQUE KEY uk_cluster_member (cluster_id, comment_id),
+    UNIQUE KEY uk_cluster_member_cluster_comment (cluster_id, comment_id),
     CONSTRAINT fk_cluster_member_cluster FOREIGN KEY (cluster_id) REFERENCES suspect_cluster (cluster_id),
     CONSTRAINT fk_cluster_member_comment FOREIGN KEY (comment_id) REFERENCES comment (comment_id)
 );
@@ -185,6 +186,7 @@ CREATE TABLE candidate_review (
     updated_at   DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     processed_at DATETIME(6) NULL,
     PRIMARY KEY (review_id),
+    UNIQUE KEY uk_candidate_review_cluster_id (cluster_id),
     CONSTRAINT fk_candidate_review_processor FOREIGN KEY (processor_id) REFERENCES member (member_id),
     CONSTRAINT fk_candidate_review_cluster FOREIGN KEY (cluster_id) REFERENCES suspect_cluster (cluster_id)
 );
