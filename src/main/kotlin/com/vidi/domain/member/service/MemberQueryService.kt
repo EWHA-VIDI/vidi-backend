@@ -15,4 +15,7 @@ class MemberQueryService(
     fun getName(memberId: Long): String =
         memberRepository.findByIdOrNull(memberId)?.name
             ?: throw BusinessException(ErrorCode.NOT_FOUND, message = "member $memberId not found")
+
+    fun getNames(memberIds: Collection<Long>): Map<Long, String> =
+        memberRepository.findAllById(memberIds.toSet()).associate { it.id to it.name }
 }
