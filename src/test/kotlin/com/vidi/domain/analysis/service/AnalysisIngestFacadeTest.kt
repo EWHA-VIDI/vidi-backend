@@ -61,6 +61,7 @@ class AnalysisIngestFacadeTest
             val cluster = clusterOf(run)
             cluster.suspicionScore shouldBe BigDecimal("0.8123")
             entityManager.find(Product::class.java, cluster.productId).dictionaryId shouldBe "P9001"
+            cluster.earlyShare shouldBe BigDecimal("0.50")
             cluster.baselineEarlyShare shouldBe BigDecimal("0.25")
             val members = findAll<ClusterMember>().filter { it.cluster.id == cluster.id }
             members.map { it.commentId to it.similarity } shouldContainExactlyInAnyOrder

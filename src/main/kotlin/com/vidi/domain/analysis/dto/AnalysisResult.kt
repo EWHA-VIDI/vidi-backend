@@ -61,6 +61,7 @@ data class Candidate(
 
 /**
  * 후보 하나의 증거 파일 가운데 저장하는 값. 라벨과 집계는 저장한 댓글로 계산할 수 있어 읽지 않는다.
+ * earlyShare만 baselineEarlyShare와 같은 기준으로 비교하려고 읽는다.
  */
 data class EvidenceFile(
     val schemaVersion: String,
@@ -93,5 +94,6 @@ data class EvidenceTextRange(
 
 data class EvidenceTimeline(
     val earlyWindowHours: BigDecimal,
+    val earlyShare: BigDecimal?,
     val baselineEarlyShare: BigDecimal?,
 )

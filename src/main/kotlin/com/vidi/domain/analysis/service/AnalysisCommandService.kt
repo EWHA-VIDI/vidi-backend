@@ -45,6 +45,7 @@ class AnalysisCommandService(
                         accountCount = candidate.accountCount,
                         commentCount = candidate.commentCount,
                         videoCount = candidate.videoCount,
+                        earlyShare = evidence.timeline.earlyShare,
                         baselineEarlyShare = evidence.timeline.baselineEarlyShare,
                     ),
                 )

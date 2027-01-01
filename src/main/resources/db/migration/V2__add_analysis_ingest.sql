@@ -1,5 +1,6 @@
 -- 분석 결과 적재(VIDI-114)
 -- 저장한 댓글로 다시 계산할 수 없는 값과, 댓글 페이지마다 군집 원문을 모두 비교해야 하는 공통 표현만 저장한다.
+-- early_share는 다시 계산할 수 있지만 baseline_early_share와 같은 기준으로 비교하도록 파이프라인 값을 저장한다.
 -- 라벨과 집계, 법령 관련 표현은 조회할 때 계산한다. 법령 표현은 규칙을 고치면 바로 반영하려는 것이다.
 
 ALTER TABLE analysis_run
@@ -14,6 +15,7 @@ ALTER TABLE product
     ADD CONSTRAINT uk_product_dictionary_id UNIQUE (dictionary_id);
 
 ALTER TABLE suspect_cluster
+    ADD COLUMN early_share          DECIMAL(3, 2) NULL COMMENT '집중 구간에 달린 군집 댓글 비율',
     ADD COLUMN baseline_early_share DECIMAL(3, 2) NULL COMMENT '후보에 들지 않은 같은 제품 댓글의 집중 구간 비율, 그런 댓글이 없으면 NULL';
 
 ALTER TABLE cluster_signal

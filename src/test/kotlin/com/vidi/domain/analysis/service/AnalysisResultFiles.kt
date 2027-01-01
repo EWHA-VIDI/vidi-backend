@@ -86,7 +86,7 @@ class AnalysisResultFiles(
            {"commentId":"${if (defect == Defect.OTHER_COMMENT) CHANNEL_B else COMMENT_B}","accountLabel":"계정 B",
             "videoLabel":"V1","minutesAfterUpload":120,"similarity":null,"text":"$commentText","commonExpressions":[]}],
          "timeline":{"bucketHours":1,"buckets":[{"fromHour":1,"commentCount":1},{"fromHour":2,"commentCount":1}],
-           "earlyWindowHours":6,"earlyShare":1.0,"baselineEarlyShare":0.25},
+           "earlyWindowHours":6,"earlyShare":0.5,"baselineEarlyShare":0.25},
          "accounts":[
            {"accountLabel":"계정 A","accountAgeDays":2526,"commentCount":1,"videoCount":1},
            {"accountLabel":"계정 B","accountAgeDays":null,"commentCount":1,"videoCount":1}]}
