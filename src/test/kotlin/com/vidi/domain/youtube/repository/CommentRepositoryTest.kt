@@ -6,18 +6,16 @@ import com.vidi.domain.product.repository.CategoryRepository
 import com.vidi.domain.product.repository.TopicRepository
 import com.vidi.domain.youtube.entity.Comment
 import com.vidi.domain.youtube.entity.Video
+import com.vidi.support.RepositoryTest
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.data.repository.findByIdOrNull
-import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 
-@SpringBootTest
-@Transactional
+@RepositoryTest
 class CommentRepositoryTest
     @Autowired
     constructor(
