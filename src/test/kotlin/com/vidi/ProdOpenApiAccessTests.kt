@@ -16,6 +16,9 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
     properties = [
         "spring.config.import=optional:file:.env[.properties]",
         "vidi.security.jwt.secret=test-only-jwt-secret-that-is-at-least-32-bytes",
+        // 운영 URL은 RDS 인증서 검증(sslMode=VERIFY_IDENTITY)을 켜서 로컬·CI MySQL에 붙지 못한다. 접속 주소만 바꾼다.
+        "spring.datasource.url=jdbc:mysql://\${DB_HOST:127.0.0.1}:\${DB_PORT:3307}/vidi" +
+            "?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true",
     ],
 )
 @AutoConfigureMockMvc

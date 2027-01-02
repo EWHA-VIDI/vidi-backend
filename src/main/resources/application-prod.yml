@@ -1,6 +1,7 @@
 spring:
   datasource:
-    url: "${DB_URL}"
+    # DB_HOST는 vidi-infra Terraform이 Parameter Store /vidi/prod/infra에 넣는다. 드라이버 옵션은 여기서 정한다.
+    url: "jdbc:mysql://${DB_HOST}:3306/vidi?sslMode=VERIFY_IDENTITY&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true"
     username: "${DB_USERNAME}"
     password: "${DB_PASSWORD}"
 
