@@ -22,6 +22,7 @@ class LoginSessions(
 ) {
     private class Login(
         val memberId: Long,
+        val credentialStamp: String,
         val subject: String,
         val csrf: String,
     )
@@ -33,7 +34,7 @@ class LoginSessions(
     ): AuthSessionResponse {
         invalidate(request)
         // JWT에는 세션 쿠키 값과 독립적인 식별자만 넣는다.
-        val login = Login(member.id, UUID.randomUUID().toString(), UUID.randomUUID().toString())
+        val login = Login(member.id, member.credentialStamp, UUID.randomUUID().toString(), UUID.randomUUID().toString())
         request.session.setAttribute(KEY, login)
         cookie(response, "XSRF-TOKEN", login.csrf)
         return AuthSessionResponse(jwt.createAccessToken(login.subject), member.role, member.status)
@@ -42,11 +43,13 @@ class LoginSessions(
     fun current(
         request: HttpServletRequest,
         subject: String,
-    ): MemberAccess? = login(request)?.takeIf { it.subject == subject }?.let { members.access(it.memberId) }
+    ): MemberAccess? = login(request)?.takeIf { it.subject == subject }?.let(::currentMember)
 
+    // 세션 없음, 인증 없음, 동시 폐기를 각각 동일한 401로 정규화한다.
+    @Suppress("ThrowsCount")
     fun refresh(request: HttpServletRequest): AuthSessionResponse {
         val login = verified(request) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
-        val session = requireSession(request)
+        val session = request.getSession(false) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
         val requestedId = request.requestedSessionId ?: session.id
         return synchronized(login) {
             // 겹친 요청은 이미 교체된 ID로 다시 회전하지 않는다. 거절 응답은 쿠키를 변경하지 않는다.
@@ -58,9 +61,6 @@ class LoginSessions(
         }
     }
 
-    private fun requireSession(request: HttpServletRequest): HttpSession =
-        request.getSession(false) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
-
     private fun refreshSession(
         request: HttpServletRequest,
         session: HttpSession,
@@ -70,7 +70,11 @@ class LoginSessions(
         if (session.id != requestedId || session.getAttribute(KEY) !== login) {
             throw BusinessException(ErrorCode.UNAUTHORIZED)
         }
-        val member = members.access(login.memberId) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
+        val member =
+            currentMember(login) ?: run {
+                invalidate(request)
+                throw BusinessException(ErrorCode.UNAUTHORIZED)
+            }
         request.changeSessionId()
         return AuthSessionResponse(jwt.createAccessToken(login.subject), member.role, member.status)
     }
@@ -85,6 +89,11 @@ class LoginSessions(
         invalidate(request)
         cookie(response, "VIDI_SESSION", "")
         cookie(response, "XSRF-TOKEN", "")
+    }
+
+    private fun currentMember(login: Login): MemberAccess? {
+        val member = members.access(login.memberId)
+        return member?.takeIf { it.credentialStamp == login.credentialStamp }
     }
 
     private fun invalidate(request: HttpServletRequest) {

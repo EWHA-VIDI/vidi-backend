@@ -8,6 +8,7 @@ import com.vidi.global.error.BusinessException
 import com.vidi.global.error.ErrorCode
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 @Service
@@ -19,6 +20,7 @@ class AuthCommandService(
 ) {
     private val dummyHash = encoder.encode(UUID.randomUUID().toString())
 
+    @Transactional
     fun login(input: LoginRequest): MemberAccess {
         val credentials = members.credentials(input.email)
         attempts.record(input.email, credentials?.first)

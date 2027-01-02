@@ -113,8 +113,18 @@ class SecurityConfigTests
         }
 
         private fun setStatus(status: String) {
-            val access = MemberAccess(42L, MemberRole.INVESTIGATOR, MemberStatus.valueOf(status))
+            val access = MemberAccess(42L, MemberRole.INVESTIGATOR, MemberStatus.valueOf(status), "credential-a")
             doReturn(access).`when`(members).access(42L)
+        }
+
+        @Test
+        fun `비밀번호가 변경되면 이전 세션을 갱신할 수 없다`() {
+            val (session, _, csrf) = login()
+            val access = MemberAccess(42L, MemberRole.INVESTIGATOR, MemberStatus.ACTIVE, "credential-b")
+            doReturn(access).`when`(members).access(42L)
+            mockMvc
+                .perform(post("/api/auth/refresh").session(session).header("X-XSRF-TOKEN", csrf))
+                .andExpect(status().isUnauthorized)
         }
 
         @Test

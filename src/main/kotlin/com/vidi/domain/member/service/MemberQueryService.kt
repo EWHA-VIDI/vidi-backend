@@ -6,11 +6,14 @@ import com.vidi.domain.member.repository.MemberRepository
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.security.MessageDigest
+import java.util.HexFormat
 
 data class MemberAccess(
     val id: Long,
     val role: MemberRole,
     val status: MemberStatus,
+    val credentialStamp: String,
 )
 
 @Service
@@ -20,5 +23,9 @@ class MemberQueryService(
 ) {
     fun credentials(email: String): Pair<Long, String>? = members.findByEmail(email)?.let { it.id to it.password }
 
-    fun access(id: Long): MemberAccess? = members.findByIdOrNull(id)?.let { MemberAccess(it.id, it.role, it.status) }
+    fun access(id: Long): MemberAccess? =
+        members.findByIdOrNull(id)?.let { member ->
+            val digest = MessageDigest.getInstance("SHA-256").digest(member.password.toByteArray())
+            MemberAccess(member.id, member.role, member.status, HexFormat.of().formatHex(digest))
+        }
 }

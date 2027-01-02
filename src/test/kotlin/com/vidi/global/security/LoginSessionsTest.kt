@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
 class LoginSessionsTest {
     @Test
     fun `같은 세션의 동시 갱신은 한 번만 ID를 교체한다`() {
-        val member = MemberAccess(42L, MemberRole.INVESTIGATOR, MemberStatus.ACTIVE)
+        val member = MemberAccess(42L, MemberRole.INVESTIGATOR, MemberStatus.ACTIVE, "test-stamp")
         val members = mockk<MemberQueryService> { every { access(42L) } returns member }
         val jwt = mockk<JwtProvider> { every { createAccessToken(any()) } returns "token" }
         val sessions = LoginSessions(members, jwt, false)
