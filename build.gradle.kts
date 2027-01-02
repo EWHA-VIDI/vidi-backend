@@ -23,6 +23,9 @@ repositories {
 }
 
 dependencies {
+    implementation(platform("io.awspring.cloud:spring-cloud-aws-dependencies:4.2.2"))
+    implementation("software.amazon.awssdk:s3")
+    implementation("org.apache.pdfbox:pdfbox:3.0.6")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-validation")
