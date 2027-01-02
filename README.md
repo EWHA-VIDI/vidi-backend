@@ -29,6 +29,8 @@ local에서 `JWT_SECRET`을 지정하지 않으면 개발용 기본값을 사용
 `JWT_ACCESS_TOKEN_EXPIRATION`은 Access Token 유효 시간이며 기본값은 `30m`이다.
 `CORS_ALLOWED_ORIGINS`는 API 호출을 허용할 FE 주소 목록이며 쉼표로 구분한다.
 local 기본값은 Vite 개발 서버 `http://localhost:5173`, `http://127.0.0.1:5173`이고 prod 기본값은 비어 있다.
+분석 결과 적재(SQS 수신)는 prod에서만 켜진다(`vidi.ingest.enabled`).
+`S3_DATA_BUCKET`은 분석 결과를 읽을 버킷, `SQS_INGEST_QUEUE_URL`은 적재 알림을 받을 큐 주소다. local에서는 비워 둔다.
 상태 확인은 `curl --fail http://localhost:8080/actuator/health`로 한다.
 토큰 없음, 만료, 잘못된 토큰은 각각 `UNAUTHORIZED`, `EXPIRED_TOKEN`, `INVALID_TOKEN` 코드로 구분한다.
 인증 없이 여는 경로는 `/api/auth/**`, `/actuator/health`, local의 Swagger 문서 경로다.

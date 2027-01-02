@@ -9,15 +9,19 @@ import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
+import java.math.BigDecimal
 
 /**
- * 군집에 속한 댓글.
+ * 군집에 속한 댓글. similarity는 탐지기가 계산한, 군집 안 다른 계정 댓글과의 가장 높은 유사도다.
+ * content는 분석 당시 원문이다. comment의 원문은 다시 수집하면 바뀌어 공통 표현 위치와 어긋날 수 있다.
  */
 @Entity
 @Table(name = "cluster_member")
 class ClusterMember(
     cluster: SuspectCluster,
     commentId: String,
+    similarity: BigDecimal? = null,
+    content: String? = null,
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -32,5 +36,13 @@ class ClusterMember(
 
     @Column(name = "comment_id", nullable = false, length = 67)
     var commentId: String = commentId
+        protected set
+
+    @Column(name = "similarity", precision = 3, scale = 2)
+    var similarity: BigDecimal? = similarity
+        protected set
+
+    @Column(name = "content", columnDefinition = "TEXT")
+    var content: String? = content
         protected set
 }
