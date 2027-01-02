@@ -24,6 +24,8 @@ class CorsConfig {
                         HttpHeaders.AUTHORIZATION,
                         HttpHeaders.CONTENT_TYPE,
                         HttpHeaders.ACCEPT,
+                        "X-XSRF-TOKEN",
+                        "X-VIDI-Login",
                         TraceIdFilter.TRACE_ID_HEADER,
                     )
                 exposedHeaders = listOf(TraceIdFilter.TRACE_ID_HEADER)

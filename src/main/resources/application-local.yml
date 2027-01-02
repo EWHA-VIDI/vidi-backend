@@ -23,3 +23,9 @@ logging:
   level:
     com.vidi: DEBUG
     org.hibernate.SQL: DEBUG
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false

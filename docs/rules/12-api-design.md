@@ -22,7 +22,11 @@
 - Controller 클래스에 `@Tag(name = "도메인")`을 붙인다.
 - 모든 엔드포인트에 `@Operation(summary = "한 줄 설명")`을 붙인다.
 - 그 API에서만 생기는 ErrorCode는 `@Operation`의 `description`에 적는다.
-- DTO 필드는 이름만으로 뜻이나 형식을 알 수 없을 때만 `@Schema(description, example)`를 붙인다.
+- DTO 필드의 이름과 타입만으로 뜻이나 형식을 알기 어려울 때만 `@Schema`에 설명이나 예시를 적는다.
+- 요청 DTO는 검증 어노테이션으로 필수 여부를 추론할 수 있으면 필드마다 `requiredMode`를 지정하지 않는다.
+- 응답 DTO는 Kotlin의 null을 허용하지 않는 타입만으로 필수 필드가 문서에 표시되지 않을 수 있다. 이때는 필드마다 `requiredMode`를 반복하지 않고 클래스에 `@Schema(requiredProperties = ["accessToken", "role", "status"])`처럼 항상 응답에 포함되는 필드를 한 번에 지정한다.
+- 문자열 타입만으로 허용값을 알 수 없는 경우 `@field:Schema(allowableValues = ["ADMIN", "INVESTIGATOR"])`로 보완한다. enum으로 전환해 허용값이 자동으로 표시되면 중복 선언을 제거한다.
+- 로컬 `/v3/api-docs`의 `components.schemas`에서 요청·응답 DTO의 `required` 목록과 각 필드의 `enum` 값이 실제 API 계약과 일치하는지 확인한다.
 
 ### Validation
 
