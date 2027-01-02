@@ -9,6 +9,7 @@ import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.Table
+import org.hibernate.annotations.DynamicUpdate
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
 import java.time.Instant
@@ -19,6 +20,7 @@ import java.time.Instant
  * 가입하면 PENDING 상태로 시작하고, 상태와 최근 접속 시각은 메서드로만 바꾼다.
  */
 @Entity
+@DynamicUpdate
 @Table(name = "member")
 class Member(
     loginId: String,
@@ -70,6 +72,10 @@ class Member(
     @Column(name = "last_login_at")
     var lastLoginAt: Instant? = null
         protected set
+
+    fun changePassword(encodedPassword: String) {
+        password = encodedPassword
+    }
 
     /** 로그인에 성공한 시각을 기록한다. */
     fun recordLogin(at: Instant) {

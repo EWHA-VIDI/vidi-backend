@@ -2,64 +2,53 @@ package com.vidi.domain.member.service
 
 import com.vidi.domain.member.dto.AccountStatusResponse
 import com.vidi.domain.member.dto.MyAccountResponse
+import com.vidi.domain.member.entity.MemberApplicationStatus
+import com.vidi.domain.member.entity.MemberStatus
+import com.vidi.domain.member.repository.MemberApplicationRepository
+import com.vidi.domain.member.repository.MemberRepository
 import com.vidi.global.error.BusinessException
 import com.vidi.global.error.ErrorCode
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
 @Service
 @Transactional(readOnly = true)
 class MyAccountQueryService(
-    private val jdbc: JdbcClient,
+    private val members: MemberRepository,
+    private val applications: MemberApplicationRepository,
     @Value("\${vidi.account.contact:}") private val contact: String,
 ) {
-    fun profile(id: Long): MyAccountResponse =
-        jdbc
-            .sql(
-                """
-                SELECT m.member_id, m.name, m.email, m.login_id, m.organization,
-                  (SELECT MAX(processed_at) FROM member_application
-                   WHERE investigator_id=m.member_id AND status='APPROVED') AS approved_at
-                FROM member m WHERE m.member_id=?
-                """.trimIndent(),
-            ).param(id)
-            .query { row, _ ->
-                MyAccountResponse(
-                    id,
-                    row.getString("name"),
-                    row.getString("email"),
-                    row.getString("login_id"),
-                    row.getString("organization"),
-                    row.getTimestamp("approved_at")?.toInstant(),
-                )
-            }.optional()
-            .orElseThrow { BusinessException(ErrorCode.NOT_FOUND) }
+    fun profile(id: Long): MyAccountResponse {
+        val member = members.findByIdOrNull(id) ?: throw BusinessException(ErrorCode.NOT_FOUND)
+        val approved =
+            applications.findFirstByInvestigatorIdAndStatusOrderByProcessedAtDesc(
+                id,
+                MemberApplicationStatus.APPROVED,
+            )
+        return MyAccountResponse(
+            member.id,
+            member.name,
+            member.email,
+            member.loginId,
+            member.organization,
+            approved?.processedAt,
+        )
+    }
 
-    fun status(id: Long): AccountStatusResponse =
-        jdbc
-            .sql(
-                """
-                SELECT m.status, m.organization, a.created_at, a.reject_reason, a.processed_at, a.status AS decision
-                FROM member m LEFT JOIN member_application a ON a.application_id=(
-                  SELECT MAX(application_id) FROM member_application WHERE investigator_id=m.member_id
-                ) WHERE m.member_id=?
-                """.trimIndent(),
-            ).param(id)
-            .query { row, _ ->
-                val status = row.getString("status")
-                val rejected = status == "REJECTED" && row.getString("decision") == "REJECTED"
-                val processed = row.getTimestamp("processed_at")?.toInstant()
-                AccountStatusResponse(
-                    status,
-                    row.getString("organization"),
-                    row.getTimestamp("created_at")?.toInstant(),
-                    processed.takeIf { rejected },
-                    row.getString("reject_reason").takeIf { rejected },
-                    processed.takeIf { row.getString("decision") == "APPROVED" },
-                    contact.takeIf { status == "SUSPENDED" && it.isNotBlank() },
-                )
-            }.optional()
-            .orElseThrow { BusinessException(ErrorCode.NOT_FOUND) }
+    fun status(id: Long): AccountStatusResponse {
+        val member = members.findByIdOrNull(id) ?: throw BusinessException(ErrorCode.NOT_FOUND)
+        val latest = applications.findFirstByInvestigatorIdOrderByIdDesc(id)
+        val rejected = member.status == MemberStatus.REJECTED && latest?.status == MemberApplicationStatus.REJECTED
+        return AccountStatusResponse(
+            member.status,
+            member.organization,
+            latest?.createdAt,
+            latest?.processedAt.takeIf { rejected },
+            latest?.rejectReason.takeIf { rejected },
+            latest?.processedAt.takeIf { latest?.status == MemberApplicationStatus.APPROVED },
+            contact.takeIf { member.status == MemberStatus.SUSPENDED && it.isNotBlank() },
+        )
+    }
 }

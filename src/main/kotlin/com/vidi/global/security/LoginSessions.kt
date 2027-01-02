@@ -7,6 +7,7 @@ import com.vidi.global.error.BusinessException
 import com.vidi.global.error.ErrorCode
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import jakarta.servlet.http.HttpSession
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpHeaders
 import org.springframework.http.ResponseCookie
@@ -44,23 +45,38 @@ class LoginSessions(
         subject: String,
     ): MemberAccess? = login(request)?.takeIf { it.subject == subject }?.let(::currentMember)
 
+    // 세션 없음, 인증 없음, 동시 폐기를 각각 동일한 401로 정규화한다.
+    @Suppress("ThrowsCount")
     fun refresh(request: HttpServletRequest): AuthSessionResponse {
         val login = verified(request) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
+        val session = request.getSession(false) ?: throw BusinessException(ErrorCode.UNAUTHORIZED)
+        val requestedId = request.requestedSessionId ?: session.id
+        return synchronized(login) {
+            // 겹친 요청은 이미 교체된 ID로 다시 회전하지 않는다. 거절 응답은 쿠키를 변경하지 않는다.
+            try {
+                refreshSession(request, session, login, requestedId)
+            } catch (ex: IllegalStateException) {
+                throw BusinessException(ErrorCode.UNAUTHORIZED, cause = ex)
+            }
+        }
+    }
+
+    private fun refreshSession(
+        request: HttpServletRequest,
+        session: HttpSession,
+        login: Login,
+        requestedId: String,
+    ): AuthSessionResponse {
+        if (session.id != requestedId || session.getAttribute(KEY) !== login) {
+            throw BusinessException(ErrorCode.UNAUTHORIZED)
+        }
         val member =
             currentMember(login) ?: run {
                 invalidate(request)
                 throw BusinessException(ErrorCode.UNAUTHORIZED)
             }
-        rotateSession(request)
+        request.changeSessionId()
         return AuthSessionResponse(jwt.createAccessToken(login.subject), member.role, member.status)
-    }
-
-    private fun rotateSession(request: HttpServletRequest) {
-        try {
-            request.changeSessionId()
-        } catch (ex: IllegalStateException) {
-            throw BusinessException(ErrorCode.UNAUTHORIZED, cause = ex)
-        }
     }
 
     fun logout(

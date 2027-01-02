@@ -15,7 +15,6 @@ import org.springframework.web.filter.OncePerRequestFilter
 class JwtAuthenticationFilter(
     private val jwtProvider: JwtProvider,
     private val sessions: LoginSessions,
-    private val errorWriter: SecurityErrorResponseWriter,
 ) : OncePerRequestFilter() {
     override fun doFilterInternal(
         request: HttpServletRequest,
@@ -26,15 +25,7 @@ class JwtAuthenticationFilter(
         resolveToken(request)?.let { token ->
             when (val result = jwtProvider.parse(token)) {
                 is JwtParseResult.Valid -> {
-                    try {
-                        authenticate(request, result.subject)
-                    } catch (ex: org.springframework.dao.DataAccessException) {
-                        org.slf4j.LoggerFactory
-                            .getLogger(javaClass)
-                            .error("회원 인증 정보 조회 실패", ex)
-                        errorWriter.write(response, ErrorCode.INTERNAL_ERROR)
-                        return
-                    }
+                    authenticate(request, result.subject)
                 }
 
                 JwtParseResult.Expired -> {
